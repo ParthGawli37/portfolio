@@ -1,6 +1,6 @@
 {
   "personal": {
-    "id": "parth-gawli",
+    "id": "npm run portfolio",
     "name": "Parth Gawli",
     "role": "Open to QA Automation, SDET, and Software Testing opportunities",
     "tagline": "Building reliable software through automation, continuous learning, and intelligent engineering.",
@@ -10,7 +10,7 @@
     "resumeFile": "/resume/Parth_Gawli.pdf"
   },
   "about": {
-  "summary": "I'm a QA Automation Engineer passionate about building reliable software through automation and continuous learning. My journey began with software testing, where I developed automation frameworks, designed test strategies, and learned how quality engineering contributes to delivering dependable applications. Beyond testing, I'm expanding my knowledge of software engineering and exploring how AI can enhance automation, developer productivity, and software quality. I enjoy solving problems, learning new technologies, and building projects that strengthen both my technical skills and engineering mindset.",
+  "summary": "Hi, I'm Parth, a software testing enthusiast with a passion for building reliable software through automation and continuous learning. My journey began with software testing, where I developed automation frameworks, designed test strategies, and learned how quality engineering contributes to delivering dependable applications. Beyond testing, I'm expanding my knowledge of software engineering and exploring how AI can enhance automation, developer productivity, and software quality. I enjoy solving problems, learning new technologies, and building projects that strengthen both my technical skills and engineering mindset.",
   "highlights": [
     {
       "id": "hl-1",

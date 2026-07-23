@@ -24,7 +24,7 @@ export default function ExperienceSection() {
           index="02"
           dataKey="experience[]"
           title="Experience"
-          description="Every stage below is generated from one data source — add a new role to portfolio-data.json and a new node appears here automatically."
+          description="From learning the fundamentals of software testing to building automation frameworks and exploring AI-powered quality engineering."
         />
 
         {canUse3D && (
