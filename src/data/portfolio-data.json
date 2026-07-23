@@ -240,7 +240,7 @@
       {
         "id": "skill-automation-cicd",
         "name": "Automation & CI/CD",
-        "items": ["Selenium WebDriver (Java)", "Page Object Model (POM)", "TestNG", "Maven", "Jenkins", "Jenkinsfile"]
+        "items": ["Selenium WebDriver (Java)", "Page Object Model (POM)", "TestNG", "Maven", "Jenkins", "Jenkinsfile", "Apache POI"]
       },
       {
         "id": "skill-api-testing",
@@ -250,7 +250,7 @@
       {
         "id": "skill-defect-mgmt",
         "name": "Defect Tracking & Management",
-        "items": ["JIRA", "Zephyr Scale", "Defect Lifecycle Management", "Test Execution"]
+        "items": ["JIRA", "Defect Lifecycle Management", "Test Execution"]
       },
       {
         "id": "skill-artifacts",
