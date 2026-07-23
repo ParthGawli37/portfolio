@@ -1,0 +1,338 @@
+{
+  "personal": {
+    "id": "parth-gawli",
+    "name": "Parth Gawli",
+    "role": "Open to QA Automation, SDET, and Software Testing opportunities",
+    "tagline": "Building reliable software through automation, continuous learning, and intelligent engineering.",
+    "location": "Mumbai, Maharashtra, India",
+    "availability": "Open to QA Automation, SDET, Software testing opportunities.",
+    "avatar": "",
+    "resumeFile": "/resume/Parth_Gawli.pdf"
+  },
+  "about": {
+  "summary": "I'm a QA Automation Engineer passionate about building reliable software through automation and continuous learning. My journey began with software testing, where I developed automation frameworks, designed test strategies, and learned how quality engineering contributes to delivering dependable applications. Beyond testing, I'm expanding my knowledge of software engineering and exploring how AI can enhance automation, developer productivity, and software quality. I enjoy solving problems, learning new technologies, and building projects that strengthen both my technical skills and engineering mindset.",
+  "highlights": [
+    {
+      "id": "hl-1",
+      "label": "Test Cases Automated",
+      "value": "100+"
+    },
+    {
+      "id": "hl-2",
+      "label": "Automation Frameworks",
+      "value": "3"
+    },
+    {
+      "id": "hl-3",
+      "label": "Core Modules Tested",
+      "value": "8"
+    },
+    {
+      "id": "hl-4",
+      "label": "QA Training",
+      "value": "180+ hrs"
+    }
+  ],
+  "softSkills": [
+    "Analytical Thinking",
+    "Problem Solving",
+    "Attention to Detail",
+    "Continuous Learning",
+    "Adaptability",
+    "Collaboration",
+    "Clear Communication"
+  ]
+},
+  "experience": [
+  {
+    "id": "exp-itvedant",
+    "type": "training",
+    "title": "QA Trainee",
+    "organization": "IT Vedant (NextGen Testing Academy)",
+    "startDate": "2025-01",
+    "endDate": "2026-01",
+    "current": false,
+    "location": "Mumbai, Maharashtra",
+    "description": "Completed a structured QA training program covering the complete software testing lifecycle, from manual testing fundamentals to automation framework development, API testing, and CI/CD integration.",
+    "highlights": [
+      "Built a strong foundation in Manual Testing, API Testing, and Selenium WebDriver automation through 180+ hours of hands-on training.",
+      "Designed, executed, and automated test cases across multiple real-world web application modules while applying industry-standard testing practices.",
+      "Developed automation frameworks, integrated Jenkins CI/CD pipelines, and gained practical experience with defect tracking, Agile workflows, and software quality engineering."
+    ],
+    "technologies": [
+      "Selenium WebDriver",
+      "Java",
+      "TestNG",
+      "Maven",
+      "Jenkins",
+      "Postman",
+      "JIRA",
+      "Apache POI"
+    ],
+    "skills": [
+      "Manual Testing",
+      "API Testing",
+      "Automation Testing",
+      "CI/CD",
+      "Defect Management"
+    ],
+    "images": [],
+    "links": [],
+    "icon": "graduation-cap",
+    "color": "#4ADE80"
+  }
+],
+  "education": [
+  {
+    "id": "edu-be",
+    "degree": "Bachelor of Engineering, Computer Engineering",
+    "institution": "University of Mumbai",
+    "location": "Mumbai, Maharashtra",
+    "startDate": "2022",
+    "endDate": "2026",
+    "status": "expected",
+    "description": "Pursuing a Bachelor's degree in Computer Engineering with a focus on software development, programming, and software engineering fundamentals while building practical experience in QA automation and testing."
+  },
+  {
+    "id": "edu-diploma",
+    "degree": "Diploma in Computer Engineering",
+    "institution": "Maharashtra State Board of Technical Education (MSBTE)",
+    "location": "Mumbai, Maharashtra",
+    "startDate": "2019",
+    "endDate": "2022",
+    "status": "completed",
+    "description": "Built a strong foundation in computer engineering, programming, databases, networking, and software development through academic projects and practical coursework."
+  },
+  {
+    "id": "edu-ssc",
+    "degree": "Secondary School Certificate (SSC)",
+    "institution": "Maharashtra State Board",
+    "location": "Mumbai, Maharashtra",
+    "startDate": "2019",
+    "endDate": "2019",
+    "status": "completed",
+    "description": ""
+  }
+],
+  "projects": [
+    {
+  "id": "proj-orangehrm",
+  "title": "OrangeHRM Hybrid Automation Framework",
+  "year": "2026",
+  "summary": "A hybrid automation framework combining Data-Driven Testing and BDD to automate multiple OrangeHRM modules using reusable and maintainable test architecture.",
+  "description": [
+    "Built a hybrid automation framework using Selenium WebDriver, Java, TestNG, Cucumber BDD, and Apache POI to automate key OrangeHRM workflows across multiple modules.",
+    "Implemented the Page Object Model (POM) and Excel-based data-driven testing to improve maintainability, eliminate hardcoded test data, and support reusable test execution.",
+    "Integrated Maven and Jenkins to enable automated test execution and generate consistent reports as part of a CI/CD workflow."
+  ],
+  "technologies": [
+    "Java",
+    "Selenium WebDriver",
+    "TestNG",
+    "Cucumber BDD",
+    "Apache POI",
+    "Maven",
+    "Jenkins"
+  ],
+  "stats": [
+    {
+      "label": "Test Cases",
+      "value": "120+"
+    },
+    {
+      "label": "Modules",
+      "value": "8"
+    }
+  ],
+  "image": "",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/ParthGawli37/Orangehrm-Automation.git"
+    }
+  ],
+  "featured": true
+},
+    {
+  "id": "proj-district",
+  "title": "District Event Booking Automation Framework",
+  "year": "2026",
+  "summary": "Automation framework for validating core workflows of a district event booking application using Selenium and the Page Object Model.",
+  "description": [
+    "Developed a maintainable Selenium automation framework to validate important user journeys such as login, event search, and booking confirmation.",
+    "Applied the Page Object Model to organize page interactions, reduce duplicate code, and simplify future maintenance.",
+    "Used TestNG, Maven, and Jenkins to support structured test execution and automated build integration."
+  ],
+  "technologies": [
+    "Java",
+    "Selenium WebDriver",
+    "TestNG",
+    "Maven",
+    "Jenkins"
+  ],
+  "stats": [
+    {
+      "label": "Flows Automated",
+      "value": "Login · Search · Booking"
+    }
+  ],
+  "image": "",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/ParthGawli37/ITV-BR703-Maven-District.git"
+    }
+  ],
+  "featured": true
+},
+    {
+  "id": "proj-amazon",
+  "title": "Amazon E-Commerce Automation Framework",
+  "year": "2026",
+  "summary": "Automation framework for validating core Amazon shopping workflows using Selenium, Cucumber BDD, and the Page Object Model.",
+  "description": [
+    "Built an end-to-end automation framework covering common e-commerce scenarios such as product search, adding items to the cart, and validating user interactions.",
+    "Implemented the Page Object Model and Cucumber BDD to improve readability, maintainability, and collaboration through reusable test components and Gherkin feature files.",
+    "Continuously refining the framework by adding assertions, expanding test coverage, and improving reporting to make it more robust and production-ready."
+  ],
+  "technologies": [
+    "Java",
+    "Selenium WebDriver",
+    "Cucumber BDD",
+    "TestNG",
+    "Maven",
+    "Extent Reports"
+  ],
+  "stats": [
+    {
+      "label": "Workflows",
+      "value": "Search · Cart · Checkout"
+    }
+  ],
+  "image": "",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/ParthGawli37"
+    }
+  ],
+  "featured": true
+}
+  ],
+  "skills": {
+    "categories": [
+      {
+        "id": "skill-testing-types",
+        "name": "Testing Types",
+        "items": ["Functional", "Regression", "Smoke", "Sanity", "UAT", "Exploratory", "Ad-hoc"]
+      },
+      {
+  "id": "skill-test-design",
+  "name": "Test Design & Execution",
+  "items": [
+    "Writing Test Cases",
+    "Creating Test Scenarios",
+    "Positive & Negative Testing",
+    "Edge Case Testing",
+    "Error Guessing"
+  ]
+},
+      {
+        "id": "skill-automation-cicd",
+        "name": "Automation & CI/CD",
+        "items": ["Selenium WebDriver (Java)", "Page Object Model (POM)", "TestNG", "Maven", "Jenkins", "Jenkinsfile"]
+      },
+      {
+        "id": "skill-api-testing",
+        "name": "API Testing",
+        "items": ["Postman (GET/POST)", "Status Code Validation", "JSON Response Verification"]
+      },
+      {
+        "id": "skill-defect-mgmt",
+        "name": "Defect Tracking & Management",
+        "items": ["JIRA", "Zephyr Scale", "Defect Lifecycle Management", "Test Execution"]
+      },
+      {
+        "id": "skill-artifacts",
+        "name": "Test Artifacts",
+        "items": ["Test Plan", "Test Scenarios", "Test Cases", "Bug Reports", "RTM"]
+      },
+      {
+        "id": "skill-programming",
+        "name": "Programming & Database",
+        "items": ["Java (OOP)", "Python (Basics)", "MySQL (Basic Queries)"]
+      },
+      {
+        "id": "skill-workflow",
+        "name": "Modern Workflow",
+        "items": ["Git", "GitHub", "Agile Scrum", "AI-Assisted Development", "Prompt Engineering", "Copilot / ChatGPT"]
+      }
+    ]
+  },
+  "certifications": [
+    { "id": "cert-1", "title": "Master in Software Testing with AI", "issuer": "IT Vedant (Powered by IBM Developer Skills Network)", "year": "2026" },
+    { "id": "cert-2", "title": "TDD & BDD: Testing Practices for Better Software Quality", "issuer": "IBM Developer Skills Network", "year": "2026" },
+    { "id": "cert-3", "title": "Deploying, Testing and Maintaining Software Systems", "issuer": "IBM Developer Skills Network", "year": "2026" },
+    { "id": "cert-4", "title": "SQL and Relational Databases 101", "issuer": "IBM Developer Skills Network", "year": "2026" },
+    { "id": "cert-5", "title": "Prompt Engineering for Everyone", "issuer": "IBM Developer Skills Network", "year": "2026" },
+    { "id": "cert-6", "title": "100 Days of Code: The Complete Python Pro Bootcamp", "issuer": "Udemy", "year": "2026" },
+    { "id": "cert-7", "title": "The Complete Artificial Intelligence and ChatGPT Course", "issuer": "Udemy", "year": "2026" },
+    { "id": "cert-8", "title": "AI A-Z: Agentic AI, Gen AI, Prompt Engineering and RL", "issuer": "Udemy", "year": "2025" }
+  ],
+  "resume": {
+    "fileUrl": "/resume/Parth_Gawli.pdf",
+    "lastUpdated": "2026-07"
+  },
+  "socialLinks": [
+    { "id": "social-linkedin", "platform": "LinkedIn", "url": "https://linkedin.com/in/parthgawli", "icon": "linkedin" },
+    { "id": "social-github", "platform": "GitHub", "url": "https://github.com/ParthGawli37", "icon": "github" },
+    { "id": "social-email", "platform": "Email", "url": "mailto:parthgawli37@gmail.com", "icon": "mail" },
+    { "id": "social-phone", "platform": "Phone", "url": "tel:+918779781370", "icon": "phone" }
+  ],
+  "contact": {
+    "email": "parthgawli37@gmail.com",
+    "phone": "+91-8779781370",
+    "location": "Mumbai, Maharashtra, India",
+    "formEndpoint": "",
+    "message": "Have a QA role, a flaky test suite, or just want to talk pipelines? Send a message."
+  },
+  "theme": {
+    "mode": "dark",
+    "colors": {
+      "background": "#0B0E14",
+      "surface": "#131722",
+      "surfaceAlt": "#1A1F2C",
+      "border": "#232838",
+      "text": "#E4E7EB",
+      "textMuted": "#8890A4",
+      "accentPass": "#4ADE80",
+      "accentWarn": "#F5A623",
+      "accentFail": "#F1595C",
+      "accentInfo": "#5B8CFF"
+    },
+    "fonts": {
+      "display": "Space Grotesk",
+      "body": "Inter",
+      "mono": "JetBrains Mono"
+    }
+  },
+  "seo": {
+    "title": "Parth Gawli — QA Automation Engineer",
+    "description": "Portfolio of Parth Gawli, a QA Automation Engineer specializing in Selenium, Java, TestNG, Cucumber BDD, and Jenkins CI/CD pipelines.",
+    "keywords": ["QA Automation Engineer", "Selenium WebDriver", "Java", "TestNG", "Cucumber BDD", "Jenkins CI/CD", "SDET", "Mumbai"],
+    "ogImage": ""
+  },
+  "statistics": [
+    { "id": "stat-1", "label": "Test Cases Automated", "value": "100+" },
+    { "id": "stat-2", "label": "Frameworks Built", "value": "3" },
+    { "id": "stat-3", "label": "Training Hours", "value": "180+" },
+    { "id": "stat-4", "label": "Certifications", "value": "8" }
+  ],
+  "futureSections": {
+    "blogs": [],
+    "publications": [],
+    "openSourceContributions": [],
+    "speakingEngagements": [],
+    "awards": []
+  }
+}
