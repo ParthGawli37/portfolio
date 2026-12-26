@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { PortfolioData } from "../types/portfolio";
-import { month, years, type PageId } from "./pages";
+import Logo from "./Logo";
+import { whenAndWhere, years, type PageId } from "./pages";
 
 interface Props {
   id: PageId;
@@ -54,21 +55,22 @@ function words(id: PageId, data: PortfolioData, onGo: Props["onGo"], onResume: P
     case "experience":
       return experience.map((e) => (
         <article key={e.id}>
+          {e.images[0] && <Logo src={e.images[0]} />}
           <h3>
             {e.title}, {e.organization}
           </h3>
-          <p>
-            {month(e.startDate)} to {e.current ? "today" : month(e.endDate)}, {e.location}
-          </p>
-          <p>{e.description}</p>
+          <p>{whenAndWhere(e)}</p>
+          {e.description && <p>{e.description}</p>}
           <ul>
             {e.highlights.map((h) => (
               <li key={h}>{h}</li>
             ))}
           </ul>
-          <p>
-            <strong>Worked with:</strong> {e.technologies.join(", ")}.
-          </p>
+          {e.technologies.length > 0 && (
+            <p>
+              <strong>Worked with:</strong> {e.technologies.join(", ")}.
+            </p>
+          )}
         </article>
       ));
     case "education":

@@ -77,7 +77,7 @@
     "prior experience in the field",
     "how long was the training"
    ],
-   "say": "Parth was a QA trainee at IT Vedant in Mumbai, from December 2025 to July 2026: more than 180 hours of manual testing, API testing, Selenium and Jenkins.",
+   "say": "Parth is a QA tester intern at TickBoxes since November 2026. Before that came training at IT Vedant: more than 180 hours of manual testing, API testing, Selenium and Jenkins.",
    "mood": "calm",
    "go": "experience"
   },
@@ -462,11 +462,20 @@
     "which company is parth employed at",
     "who does parth work for right now",
     "is he employed",
-    "company he works for today"
+    "company he works for today",
+    "what is tickboxes",
+    "tickboxes",
+    "what does parth do at tickboxes",
+    "tell me about the tickboxes internship",
+    "is parth an intern",
+    "current internship",
+    "where is he interning now",
+    "when did the current job start",
+    "what does he do at work"
    ],
-   "say": "The site does not list a current job yet, so I would rather not guess. Please ask Parth directly at the contact desk.",
-   "mood": "sorry",
-   "go": "contact"
+   "say": "Parth is a QA tester intern at TickBoxes, since November 2026. The work is testing applications by hand, reporting bugs to the development team, writing test cases and test reports, and retesting the fixes.",
+   "mood": "calm",
+   "go": "experience"
   },
   {
    "id": "hire",

@@ -960,6 +960,14 @@
 }
 
 /* The words of a page */
+.mv-logo {
+  width: 8.25rem;
+  height: auto;
+  margin-bottom: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  box-sizing: content-box;
+  background: #fff;
+}
 .mv-page h3 {
   font-size: 1.3rem;
   font-weight: 700;

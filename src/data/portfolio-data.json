@@ -44,6 +44,31 @@
   ]
 },
   "experience": [
+    {
+      "id": "exp-tickboxes",
+      "type": "internship",
+      "title": "QA Tester (Intern)",
+      "organization": "TickBoxes Management Pvt. Ltd.",
+      "startDate": "2026-11",
+      "endDate": "",
+      "current": true,
+      "location": "",
+      "description": "",
+      "highlights": [
+        "Test applications and features by hand.",
+        "Find and report bugs, working with the development team.",
+        "Prepare test cases and test reports, and retest fixes."
+      ],
+      "technologies": [],
+      "skills": [
+        "Manual Testing",
+        "Defect Management"
+      ],
+      "images": ["/tickboxes.png"],
+      "links": [],
+      "icon": "briefcase",
+      "color": "#4ADE80"
+    },
   {
     "id": "exp-itvedant",
     "type": "training",

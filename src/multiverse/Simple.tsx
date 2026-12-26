@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import portraitUrl from "../assets/portrait.webp";
 import type { PortfolioData } from "../types/portfolio";
-import { month, years } from "./pages";
+import Logo from "./Logo";
+import { whenAndWhere, years } from "./pages";
 import { day, type Universe } from "./universes";
 
 interface Props {
@@ -118,12 +119,11 @@ export default function Simple({ data, worlds, takenOn, onEnter, onResume }: Pro
           <div>
             {experience.map((e) => (
               <article key={e.id}>
+                {e.images[0] && <Logo src={e.images[0]} />}
                 <h3>
                   {e.title}, {e.organization}
                 </h3>
-                <p className="sp-small">
-                  {month(e.startDate)} to {e.current ? "today" : month(e.endDate)}, {e.location}
-                </p>
+                <p className="sp-small">{whenAndWhere(e)}</p>
                 <ul className="sp-points">
                   {e.highlights.map((h) => (
                     <li key={h}>{h}</li>

@@ -1,4 +1,4 @@
-import type { PortfolioData } from "../types/portfolio";
+import type { ExperienceEntry, PortfolioData } from "../types/portfolio";
 import type { Reading } from "./monitors";
 import { STAGES, daysOf, stageOf, type Universe } from "./universes";
 
@@ -41,6 +41,8 @@ export function marksOf(data: PortfolioData): Record<string, { text: string; url
 export const years = (from: string, to: string) => (from === to ? from : `${from} to ${to}`);
 /** "2025-12" as "December 2025". */
 export const month = (when: string) => (/^\d{4}-\d{2}$/.test(when) ? new Date(`${when}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : when);
+
+export const whenAndWhere = (e: ExperienceEntry) => [`${month(e.startDate)} to ${e.current ? "today" : month(e.endDate)}`, e.location].filter(Boolean).join(", ");
 
 const MONTHS = { month: "long", year: "numeric", timeZone: "UTC" } as const;
 /** What the monitors in the control room show: figures from the resume and from GitHub, in an order that mixes them. */
