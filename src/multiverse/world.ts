@@ -7,7 +7,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { createArena } from "./arena";
 import { createArms } from "./arms";
 import type { ActId } from "./fight";
-import { FREEZE, WHITE, createCollision } from "./collision";
+import { VIEWS, FREEZE, WHITE, createCollision } from "./collision";
 import { FUSION_PARTS, FUSION_SECONDS, FUSION_STILL, createFusion } from "./fusion";
 import { CONTROL, createHall, type Counts, type Stop } from "./hall";
 import { createImpacts } from "./impacts";
@@ -36,6 +36,8 @@ export interface WorldOptions {
   onClock: (seconds: number) => void;
   /** Time is up: the worlds hit each other. */
   onSmash: () => void;
+  /** The collision is seen from another place now. */
+  onView: (view: string) => void;
   /** All worlds fall together; `part` counts the parts of the cut scene. */
   onFusion: (part: number) => void;
   onBattle: () => void;
@@ -805,6 +807,7 @@ export function createWorld(options: WorldOptions) {
     const from = collision.view;
     const pulled = collision.update({ time, dt, near, passed: rifts.filter((r) => r.closed).length, held, blowing: smashing ? blowing : 0, calm, tall, lean, launch, shake }, camera);
     if (collision.view !== from) {
+      options.onView(VIEWS[collision.view]);
       if (!calm) flash = Math.max(flash, 0.5);
       sound.travel();
     }

@@ -6,6 +6,7 @@ export function createSpeech() {
   let ear: AnalyserNode | null = null;
   let now: AudioBufferSourceNode | null = null;
   let turn = 0;
+  let held = false;
   const heard = new Float32Array(512);
   const known = new Map<string, Promise<AudioBuffer>>();
   const load = (id: string) => {
@@ -34,7 +35,7 @@ export function createSpeech() {
         ear.fftSize = 512;
         ear.connect(ctx.destination);
       }
-      void ctx.resume();
+      if (!held) void ctx.resume();
     },
     /** Settles when the words are over: true if they were heard to the end. */
     async say(id: string) {
@@ -55,8 +56,17 @@ export function createSpeech() {
         source.start();
       });
     },
+    /** Gets a recording ready before it is needed. */
+    fetch(id: string) {
+      if (ctx) void load(id).catch(() => {});
+    },
+    /** Stops in the middle of a word, or goes on from there. */
+    hold(on: boolean) {
+      held = on;
+      void (on ? ctx?.suspend() : ctx?.resume());
+    },
     level() {
-      if (!now || !ear) return 0;
+      if (!now || !ear || held) return 0;
       ear.getFloatTimeDomainData(heard);
       return Math.min(1, Math.sqrt(heard.reduce((sum, x) => sum + x * x, 0) / heard.length) * 5);
     },

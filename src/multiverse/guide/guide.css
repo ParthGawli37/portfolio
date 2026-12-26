@@ -80,6 +80,11 @@ html[data-calm] .gd-body {
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+.gd-offers span {
+  align-self: center;
+  margin-left: auto;
+  color: #d9c8ad;
+}
 .gd-offers button {
   min-height: 2.5rem;
   padding: 0.3rem 0.8rem;
@@ -134,6 +139,56 @@ html[data-calm] .gd-body {
 .gd-tools button:last-child {
   margin-left: auto;
 }
+/* In the collision and the battle: smaller, and only her button takes a tap. */
+.gd-story {
+  --size: 5.6rem;
+}
+.gd-story > * {
+  pointer-events: none;
+}
+.gd-tale {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  width: min(19rem, 40vw);
+}
+.gd-tale p {
+  padding: 0.6rem 0.9rem;
+  background: rgb(22 13 7 / 0.92);
+  border: 1.5px solid #8a5f33;
+  color: #f6ead8;
+  line-height: 1.35;
+}
+.gd-tale button {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-shadow: 0 0 10px #0b0704, 0 0 3px #0b0704;
+}
+/* The cut scene has its words and its button at the bottom. */
+.gd-story[data-spot="fusion"] {
+  top: 6rem;
+  bottom: auto;
+  align-items: flex-start;
+}
+/* In the battle his health is at the top and the moves are at the bottom, so she stands at the upper right. */
+.gd-story[data-spot="battle"] {
+  --size: 4.6rem;
+  top: clamp(4.4rem, 11vh, 6.2rem);
+  right: var(--edge);
+  bottom: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.gd-story[data-spot="battle"] .gd-her {
+  order: 0;
+}
+.gd-story[data-spot="battle"] .gd-tale {
+  width: 14rem;
+}
 @media (max-width: 700px), (max-aspect-ratio: 1/1) {
   /* The words of a page lie at the bottom here, so she floats under the header. */
   .gd {
@@ -156,6 +211,10 @@ html[data-calm] .gd-body {
     font-size: 1rem;
     max-height: 9rem;
   }
+  /* On a tour there is no field to type in, so the words have more room. */
+  .gd-talk:not(:has(form)) .gd-text {
+    max-height: 13rem;
+  }
   .gd-offers button {
     padding-inline: 0.6rem;
     font-size: 0.95rem;
@@ -166,6 +225,41 @@ html[data-calm] .gd-body {
     font-size: 0.95rem;
   }
 }
+@media (max-width: 700px) {
+  /* Under the tests, or under everything he announces, and above the other words. */
+  .gd.gd-story {
+    --size: 3.6rem;
+    top: 16.4rem;
+    left: var(--edge);
+    right: var(--edge);
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.6rem;
+  }
+  /* Without 3D the tests stand lower. */
+  .mv[data-flat] .gd.gd-story {
+    top: calc(24vh + 10.2rem);
+  }
+  .mv .gd.gd-story[data-spot="battle"] {
+    top: calc(clamp(4.4rem, 11vh, 6.2rem) + 8.2rem);
+  }
+  .gd.gd-story .gd-her {
+    order: 2;
+  }
+  .gd.gd-story .gd-tale {
+    flex: 1;
+    width: auto;
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 700px), (max-height: 540px) {
+  .gd-tale button {
+    position: absolute;
+    top: calc(var(--size) * 1.1);
+    right: -0.5rem;
+  }
+}
 @media (max-height: 540px) {
   .gd {
     --size: 5.4rem;
@@ -173,5 +267,29 @@ html[data-calm] .gd-body {
   }
   .gd-text {
     max-height: 6.6rem;
+  }
+}
+@media (max-height: 540px) {
+  .gd.gd-story {
+    --size: 3.4rem;
+    bottom: 5.6rem;
+  }
+  .gd.gd-story[data-spot="fusion"] {
+    top: 3.8rem;
+    bottom: auto;
+  }
+  .gd.gd-story[data-spot="battle"] {
+    top: 3.6rem;
+    bottom: auto;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .gd.gd-story[data-spot="battle"] .gd-her {
+    order: 2;
+  }
+  .gd.gd-story[data-spot="battle"] .gd-tale {
+    width: 10rem;
+    font-size: 0.875rem;
   }
 }

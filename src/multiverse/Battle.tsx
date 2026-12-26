@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ACTS, DODGE, LORD, MOVES, TURN, YOU, canUse, dodge, newFight, tick, perform, type ActId, type Fight, type FightEvent, type Move } from "./fight";
+import type { Narrate } from "./guide/Guide";
 import type { World } from "./world";
 
 /** What he says as he weakens. */
@@ -16,6 +17,9 @@ const LESSONS: Record<ActId, string> = {
 };
 /** His throw is on its way for this long before it lands. */
 const FLIGHT = 0.3;
+/** The guide calls out his big attacks at first, and later only now and then: seconds between two warnings. */
+const WARNINGS = 2;
+const WARN_AGAIN = 14;
 
 interface Props {
   count: number;
@@ -25,12 +29,13 @@ interface Props {
   world: RefObject<World | null>;
   /** The scene calls this with the time that passes. */
   clock: RefObject<((seconds: number) => void) | null>;
+  narrator: RefObject<Narrate | null>;
   onWon: () => void;
   onAgain: () => void;
   onReturn: () => void;
 }
 
-export default function Battle({ count, name, turns, world, clock, onWon, onAgain, onReturn }: Props) {
+export default function Battle({ count, name, turns, world, clock, narrator, onWon, onAgain, onReturn }: Props) {
   const fight = useRef<Fight | null>(null);
   const [started, setStarted] = useState(false);
   const [line, setLine] = useState("");
@@ -40,6 +45,8 @@ export default function Battle({ count, name, turns, world, clock, onWon, onAgai
   const drawn = useRef(0);
   const thrown = useRef(false);
   const bench = useRef<HTMLDivElement>(null);
+  /** What the guide has told in this fight, and when she last warned. */
+  const told = useRef({ lines: new Set<string>(), warnings: 0, warned: 0 });
 
   const tell = useCallback(
     (events: FightEvent[]) => {
@@ -71,18 +78,28 @@ export default function Battle({ count, name, turns, world, clock, onWon, onAgai
         } else if (e.kind === "won") {
           scene?.bench(0);
           scene?.won();
+          narrator.current?.("won");
           onWon();
         } else if (e.kind === "lost") {
           scene?.bench(0);
           scene?.lost();
           setKiller(e.act);
+          narrator.current?.("lost");
         }
-        if (e.kind === "prepare") thrown.current = false;
+        if (e.kind === "prepare") {
+          thrown.current = false;
+          const t = told.current;
+          if (e.act !== "build" && (t.warnings < WARNINGS || Date.now() - t.warned > WARN_AGAIN * 1000)) {
+            t.warnings++;
+            t.warned = Date.now();
+            narrator.current?.(e.act);
+          }
+        }
       }
       scene?.stance(f.guarded > 0, f.marked > 0);
       scene?.charge(f.act?.id ?? null, f.act ? 1 - f.act.left / f.act.total : 0);
     },
-    [world, onWon],
+    [world, narrator, onWon],
   );
   const pass = useCallback(
     (seconds: number) => {
@@ -93,13 +110,21 @@ export default function Battle({ count, name, turns, world, clock, onWon, onAgai
         thrown.current = true;
         world.current?.fight.throw();
       }
+      const advise = (id: string, now: boolean) => {
+        if (now && !told.current.lines.has(id) && narrator.current?.(id)) told.current.lines.add(id);
+      };
+      if (f.status === "on" && !f.act) {
+        advise("low", f.you <= 30 && !f.wait.jenkins);
+        advise("faster", f.lord < LORD * 0.4);
+        advise("tip", f.clock > 8 && !f.wait.cucumber && !f.wait.selenium);
+      }
       // The bars need no more than a dozen pictures a second.
       drawn.current += seconds;
       if (drawn.current < 0.08 && f.status === "on") return;
       drawn.current = 0;
       redraw((n) => n + 1);
     },
-    [tell, world],
+    [tell, world, narrator],
   );
   useEffect(() => {
     clock.current = turns ? null : pass;
@@ -109,6 +134,7 @@ export default function Battle({ count, name, turns, world, clock, onWon, onAgai
   const start = () => {
     fight.current = newFight(Math.floor(Math.random() * 1e6) + 1);
     setStarted(true);
+    narrator.current?.("start");
     setLine(turns ? "He moves only when you do. Choose your first move." : "Watch what he prepares, then dodge, block or stop it.");
   };
   const after = () => {

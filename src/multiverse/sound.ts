@@ -267,7 +267,7 @@ export function createSound(small: boolean) {
   let tight = 0;
   let dreaded = -1;
   /** Somebody is talking, so everything else steps back. */
-  let behind = false;
+  let behind = 0;
   /** Bars are written a little ahead, so that a slow picture never makes the music stumble. */
   function write() {
     if (ctx?.state === "running") stage?.score.write(ctx.currentTime + 0.7);
@@ -297,7 +297,7 @@ export function createSound(small: boolean) {
         clearInterval(writing);
         writing = window.setInterval(write, 150);
       }
-      stage.out.gain.setTargetAtTime(on ? (behind ? 0.22 : 0.85) : 0, ctx.currentTime, 0.05);
+      stage.out.gain.setTargetAtTime(on ? (behind || 0.85) : 0, ctx.currentTime, 0.05);
       if (!on) {
         clearInterval(writing);
         const quiet = ctx;
@@ -305,9 +305,9 @@ export function createSound(small: boolean) {
         window.setTimeout(() => !on && quiet.state === "running" && void quiet.suspend(), 400);
       }
     },
-    stepBack(value: boolean) {
-      behind = value;
-      if (on && ctx) stage?.out.gain.setTargetAtTime(behind ? 0.22 : 0.85, ctx.currentTime, 0.25);
+    stepBack(value: boolean, soft = false) {
+      behind = value ? (soft ? 0.4 : 0.22) : 0;
+      if (on && ctx) stage?.out.gain.setTargetAtTime(behind || 0.85, ctx.currentTime, 0.25);
     },
     /** The music of the place the visitor is in. */
     play(want: Mood, tension = 0) {
