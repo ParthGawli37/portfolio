@@ -94,6 +94,7 @@ export interface Certification {
   title: string;
   issuer: string;
   year: string;
+  url: string;
 }
 
 export interface ResumeInfo {
@@ -118,20 +119,19 @@ export interface ContactInfo {
 
 export interface ThemeColors {
   background: string;
-  surface: string;
-  surfaceAlt: string;
+  ink: string;
+  inkMuted: string;
+  line: string;
+  action: string;
+  content: string;
+  padding: string;
   border: string;
-  text: string;
-  textMuted: string;
-  accentPass: string;
-  accentWarn: string;
-  accentFail: string;
-  accentInfo: string;
+  margin: string;
+  fail: string;
 }
 
 export interface ThemeFonts {
-  display: string;
-  body: string;
+  sans: string;
   mono: string;
 }
 
@@ -154,12 +154,20 @@ export interface Statistic {
   value: string;
 }
 
+export interface Award {
+  id: string;
+  title: string;
+  issuer: string;
+  year: string;
+  url?: string;
+}
+
 export interface FutureSections {
   blogs: unknown[];
   publications: unknown[];
   openSourceContributions: unknown[];
   speakingEngagements: unknown[];
-  awards: unknown[];
+  awards: Award[];
 }
 
 export interface PortfolioData {

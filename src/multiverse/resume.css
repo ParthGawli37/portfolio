@@ -1,0 +1,85 @@
+.cv {
+  width: min(56rem, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #241812;
+  color: #ead9bb;
+}
+.cv[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.cv::backdrop {
+  background: rgb(5 3 2 / 0.82);
+}
+.cv header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem;
+}
+.mv .cv header h2 {
+  font-stretch: 100%;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.cv header :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid #ead9bb80;
+  font-weight: 600;
+}
+.cv header :is(a, button):hover {
+  background: #ead9bb;
+  color: #241812;
+}
+.cv-pages {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem 1.5rem;
+}
+.cv-pages figure {
+  position: relative;
+  margin: 0 0 1rem;
+}
+.cv-pages canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cv-pages[data-large] figure {
+  width: 210%;
+}
+.cv-pages figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre-line;
+}
+.cv-pages p {
+  padding: 2rem 0;
+}
+/* On a wide screen the pages are large enough as they are. */
+@media (min-width: 701px) {
+  .cv-zoom {
+    display: none !important;
+  }
+}
+@media (max-width: 420px) {
+  .cv header :is(a, button) {
+    padding: 0 0.55rem;
+    font-size: 0.95rem;
+  }
+}
