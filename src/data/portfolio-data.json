@@ -2,10 +2,10 @@
   "personal": {
     "id": "npm run portfolio",
     "name": "Parth Gawli",
-    "role": "Open to QA Automation, SDET, and Software Testing opportunities",
+    "role": "QA Automation Engineer",
     "tagline": "Building reliable software through automation, continuous learning, and intelligent engineering.",
     "location": "Mumbai, Maharashtra, India",
-    "availability": "Open to QA Automation, SDET, Software testing opportunities.",
+    "availability": "Open to QA automation, SDET and software testing roles",
     "avatar": "",
     "resumeFile": "/resume/Parth_Gawli.pdf"
   },
@@ -213,7 +213,7 @@
   "links": [
     {
       "label": "GitHub",
-      "url": "https://github.com/ParthGawli37"
+      "url": "https://github.com/ParthGawli37/AmazonAutomationFramework"
     }
   ],
   "featured": true
@@ -270,14 +270,14 @@
     ]
   },
   "certifications": [
-    { "id": "cert-1", "title": "Master in Software Testing with AI", "issuer": "IT Vedant (Powered by IBM Developer Skills Network)", "year": "2026" },
-    { "id": "cert-2", "title": "TDD & BDD: Testing Practices for Better Software Quality", "issuer": "IBM Developer Skills Network", "year": "2026" },
-    { "id": "cert-3", "title": "Deploying, Testing and Maintaining Software Systems", "issuer": "IBM Developer Skills Network", "year": "2026" },
-    { "id": "cert-4", "title": "SQL and Relational Databases 101", "issuer": "IBM Developer Skills Network", "year": "2026" },
-    { "id": "cert-5", "title": "Prompt Engineering for Everyone", "issuer": "IBM Developer Skills Network", "year": "2026" },
-    { "id": "cert-6", "title": "100 Days of Code: The Complete Python Pro Bootcamp", "issuer": "Udemy", "year": "2026" },
-    { "id": "cert-7", "title": "The Complete Artificial Intelligence and ChatGPT Course", "issuer": "Udemy", "year": "2026" },
-    { "id": "cert-8", "title": "AI A-Z: Agentic AI, Gen AI, Prompt Engineering and RL", "issuer": "Udemy", "year": "2025" }
+    { "id": "cert-1", "title": "Master in Software Testing with AI", "issuer": "IT Vedant (Powered by IBM Developer Skills Network)", "year": "2026", "url": "https://itvedant.skillsnetwork.site/certificates/296d3270-a49f-4534-afe9-62371be31ee0" },
+    { "id": "cert-2", "title": "TDD & BDD: Testing Practices for Better Software Quality", "issuer": "IBM Developer Skills Network", "year": "2026", "url": "https://courses.itvedant.skillsnetwork.site/certificates/31975ec52e4f4a69b703b7522fbb7e12" },
+    { "id": "cert-3", "title": "Deploying, Testing and Maintaining Software Systems", "issuer": "IBM Developer Skills Network", "year": "2026", "url": "https://courses.itvedant.skillsnetwork.site/certificates/9e2a1503ac6a4b93b5ec205c0e870fbc" },
+    { "id": "cert-4", "title": "SQL and Relational Databases 101", "issuer": "IBM Developer Skills Network", "year": "2026", "url": "https://courses.itvedant.skillsnetwork.site/certificates/b8db3a7f61584918b6db75a355644e97" },
+    { "id": "cert-5", "title": "Prompt Engineering for Everyone", "issuer": "IBM Developer Skills Network", "year": "2026", "url": "https://courses.itvedant.skillsnetwork.site/certificates/feb4d3cea32c4438928228188adb4bd8" },
+    { "id": "cert-6", "title": "100 Days of Code: The Complete Python Pro Bootcamp", "issuer": "Udemy", "year": "2026", "url": "https://www.udemy.com/certificate/UC-f8b76c65-992b-4f3b-8d9c-671576ee1986/" },
+    { "id": "cert-7", "title": "The Complete Artificial Intelligence and ChatGPT Course", "issuer": "Udemy", "year": "2026", "url": "https://www.udemy.com/certificate/UC-8e779037-5352-4bf9-978e-ff8bb2371762/" },
+    { "id": "cert-8", "title": "AI A-Z: Agentic AI, Gen AI, Prompt Engineering and RL", "issuer": "Udemy", "year": "2025", "url": "https://www.udemy.com/certificate/UC-dc053aae-6c88-43ae-b6d0-0b0cb44203e5/" }
   ],
   "resume": {
     "fileUrl": "/resume/Parth_Gawli.pdf",
@@ -297,22 +297,21 @@
     "message": "Have a QA role, a flaky test suite, or just want to talk pipelines? Send a message."
   },
   "theme": {
-    "mode": "dark",
+    "mode": "light",
     "colors": {
-      "background": "#0B0E14",
-      "surface": "#131722",
-      "surfaceAlt": "#1A1F2C",
-      "border": "#232838",
-      "text": "#E4E7EB",
-      "textMuted": "#8890A4",
-      "accentPass": "#4ADE80",
-      "accentWarn": "#F5A623",
-      "accentFail": "#F1595C",
-      "accentInfo": "#5B8CFF"
+      "background": "#FFFFFF",
+      "ink": "#14223F",
+      "inkMuted": "#4A5875",
+      "line": "#CBD5E5",
+      "action": "#1D4ED8",
+      "content": "#B4D3F2",
+      "padding": "#C6E0B4",
+      "border": "#FFE191",
+      "margin": "#FBC79A",
+      "fail": "#B42318"
     },
     "fonts": {
-      "display": "Space Grotesk",
-      "body": "Inter",
+      "sans": "Archivo",
       "mono": "JetBrains Mono"
     }
   },

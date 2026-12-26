@@ -1,0 +1,1113 @@
+.mv {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0704;
+  color: #f6ead8;
+  --edge: clamp(1.1rem, 3.5vw, 3rem);
+}
+.mv-canvas,
+.mv-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mv-still {
+  background: #0b0704 url("./stills/door.jpg") 50% 50% / cover;
+}
+.mv[data-scene="map"] .mv-still {
+  background-image: url("./stills/space.jpg");
+}
+.mv[data-scene="map"] .mv-still {
+  filter: brightness(0.4);
+}
+.mv[data-page] .mv-still {
+  background-image: url("./stills/hall.jpg");
+  filter: brightness(0.8);
+}
+.mv[data-page="control"] .mv-still {
+  background-image: url("./stills/control.jpg");
+  filter: none;
+}
+.mv:is([data-page="linkedin"], [data-page="contact"]) .mv-still {
+  background-image: url("./stills/control.jpg");
+}
+.mv:is([data-scene="incursion"], [data-scene="fusion"]) .mv-still {
+  background-image: url("./stills/collision.jpg");
+}
+.mv :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.mv h2:focus {
+  outline: none;
+}
+.mv button {
+  cursor: pointer;
+}
+
+/* The titles use the narrow end of the typeface, the words its middle. */
+.mv h1,
+.mv h2,
+.mv-line {
+  font-stretch: 50%;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.mv-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border: 1.5px solid rgb(246 234 216 / 0.55);
+  background: rgb(11 7 4 / 0.55);
+  color: #f6ead8;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.mv-button:hover {
+  background: #f6ead8;
+  border-color: #f6ead8;
+  color: #0b0704;
+}
+.mv-solid {
+  background: #f6ead8;
+  border-color: #f6ead8;
+  color: #0b0704;
+}
+.mv-solid:hover {
+  background: var(--glow, #f0b469);
+  border-color: var(--glow, #f0b469);
+}
+.mv-danger {
+  border-color: #ff6a50;
+}
+.mv-danger:hover {
+  background: #ff6a50;
+  border-color: #ff6a50;
+}
+.mv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+/* Asked once, where the device wants less motion. */
+.mv-ask {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 30rem;
+  padding: 1rem 1.1rem 1.1rem;
+  background: rgb(11 7 4 / 0.82);
+  border-left: 4px solid var(--glow);
+}
+.mv-lead {
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.mv-top {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.25rem 1rem;
+  padding: 0.7rem calc(var(--edge) - 0.6rem);
+}
+.mv-ends {
+  display: flex;
+  flex: none;
+  white-space: nowrap;
+}
+.mv-top button {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  font-weight: 500;
+  text-shadow: 0 0 12px #0b0704;
+}
+.mv-top button:hover,
+.mv-top [aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+.mv-top .mv-name {
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.mv[data-scene="smash"] .mv-top {
+  visibility: hidden;
+}
+.mv-opening {
+  position: absolute;
+  inset: auto var(--edge) max(var(--edge), 7vh);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.mv-line {
+  max-width: 13em;
+  font-size: clamp(2.8rem, 7.4vw, 7rem);
+  text-shadow: 0 0 40px rgb(11 7 4 / 0.9);
+  animation: mv-slam 500ms cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+@keyframes mv-slam {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+    filter: blur(14px);
+  }
+}
+
+.mv-title {
+  position: absolute;
+  inset: auto var(--edge) max(var(--edge), 5vh);
+}
+.mv-title,
+.mv-alarm {
+  isolation: isolate;
+}
+.mv-title::before,
+.mv-alarm::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4rem -8rem -6rem calc(-1 * var(--edge) - 2rem);
+  background: radial-gradient(closest-side at 40% 60%, rgb(11 7 4 / 0.75), transparent);
+}
+.mv-title::before {
+  inset-block-start: 45%;
+}
+.mv-title h1 {
+  font-size: clamp(4.6rem, min(15vw, 29vh), 17rem);
+  font-weight: 900;
+  line-height: 0.8;
+  margin-left: -0.03em;
+  text-shadow: 0 0 60px rgb(11 7 4 / 0.7);
+  animation: mv-slam 900ms cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+.mv-title .mv-lead {
+  margin: 1.4rem 0 1rem;
+  text-shadow: 0 0 16px #0b0704, 0 0 4px #0b0704;
+}
+
+.mv-labels,
+.mv-rifts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mv-labels button,
+.mv-rifts button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: auto;
+}
+.mv-labels span {
+  position: absolute;
+  top: 0.9rem;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 11rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 0 10px #0b0704, 0 0 3px #0b0704;
+}
+.mv-labels button:hover span,
+.mv-labels button:focus-visible span {
+  background: #f6ead8;
+  color: #0b0704;
+  text-shadow: none;
+}
+.mv-labels em {
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  background: #ffe14d;
+  color: #0b0704;
+  font-style: normal;
+  text-shadow: none;
+}
+
+.mv-bar {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 2.5rem var(--edge) 1.4rem;
+  background: linear-gradient(transparent, rgb(11 7 4 / 0.85) 55%);
+}
+
+/* The journey: one dot for each world, in the order that scrolling visits them. */
+.mv-growth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem 2rem;
+}
+.mv-growth h2 {
+  font-size: 3rem;
+  outline: none;
+}
+.mv-growth .mv-row {
+  align-self: center;
+}
+.mv-growth > p:not(.mv-row),
+.mv-growth label {
+  grid-column: 1 / -1;
+}
+.mv-growth label {
+  position: relative;
+  padding-bottom: 1.4rem;
+}
+.mv-growth input {
+  display: block;
+  width: 100%;
+  height: 2rem;
+  accent-color: #ffc66b;
+  cursor: pointer;
+}
+.mv-today {
+  position: absolute;
+  bottom: 0;
+  translate: -50%;
+}
+.mv-today::before {
+  content: "";
+  position: absolute;
+  inset: -0.7rem auto auto 50%;
+  height: 0.6rem;
+  border-left: 2px solid;
+}
+.mv-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.mv-stage {
+  max-width: 24rem;
+}
+.mv-stage span {
+  display: flex;
+  gap: 0.3rem;
+  margin-block: 0.4rem;
+}
+.mv-stage i {
+  flex: 1;
+  height: 0.45rem;
+  background: rgb(255 255 255 / 0.22);
+}
+.mv-stage i[data-on] {
+  background: var(--glow);
+}
+
+.mv-rail {
+  position: absolute;
+  z-index: 3;
+  inset: 4.5rem 0 6.5rem auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.mv-rail button {
+  position: relative;
+  flex: 0 1 1.6rem;
+  width: 2.6rem;
+  min-height: 0;
+}
+.mv-rail button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dot, #f6ead8);
+  translate: -50% -50%;
+  transition: scale 200ms;
+}
+.mv-rail button:hover::before {
+  scale: 1.5;
+}
+.mv-rail [aria-current]::before {
+  scale: 1.9;
+  box-shadow: 0 0 0 2px #0b0704, 0 0 0 3px #f6ead8;
+}
+.mv-rail span {
+  position: absolute;
+  top: 50%;
+  right: 2.4rem;
+  width: max-content;
+  padding: 0.15rem 0.6rem;
+  background: #f6ead8;
+  color: #0b0704;
+  font-weight: 600;
+  translate: 0 -50%;
+  visibility: hidden;
+}
+.mv-rail button:hover span,
+.mv-rail button:focus-visible span {
+  visibility: visible;
+}
+
+.mv-list {
+  position: absolute;
+  z-index: 4;
+  inset: 4.2rem var(--edge) 6rem auto;
+  width: min(23rem, calc(100vw - 2 * var(--edge)));
+  padding: 1rem;
+  overflow: auto;
+  background: #080b18;
+}
+.mv-list label {
+  display: block;
+  font-weight: 600;
+}
+.mv-list input {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0.3rem 0 0.6rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid rgb(246 234 216 / 0.55);
+  background: #0b0704;
+}
+.mv-list li button {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 3.2rem;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mv-list li button:hover {
+  background: rgb(246 234 216 / 0.12);
+}
+.mv-list small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.mv-orb {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, transparent 30%, rgb(2 4 10 / 0.92) 74%),
+    repeating-linear-gradient(var(--turn), var(--deep) 0, var(--mid) 13%, var(--high) 21%, var(--mid) 28%, var(--deep) 43%);
+  box-shadow: 0 0 calc(var(--size) * 0.16) color-mix(in srgb, var(--glow) 55%, transparent);
+}
+.mv-orb[data-ringed]::after {
+  content: "";
+  position: absolute;
+  inset: 34% -38%;
+  border: calc(var(--size) * 0.04) solid var(--high);
+  border-radius: 50%;
+  rotate: -18deg;
+  opacity: 0.75;
+  clip-path: polygon(0 42%, 100% 42%, 100% 100%, 0 100%);
+}
+
+.mv-panel {
+  position: absolute;
+  z-index: 3;
+  inset: 4rem auto 0 0;
+  width: min(33rem, 46vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.5rem 1.5rem 2rem var(--edge);
+  overflow: auto;
+  background: linear-gradient(to right, rgb(11 7 4 / 0.7) 40%, transparent);
+  text-shadow: 0 0 10px #0b0704;
+  animation: mv-arrive 500ms 500ms both;
+}
+@keyframes mv-arrive {
+  from {
+    opacity: 0;
+  }
+}
+.mv-panel > :first-child,
+.mv-panel h2 {
+  margin-top: 0;
+}
+.mv-panel h2 {
+  font-size: clamp(3rem, 6.4vw, 6rem);
+  overflow-wrap: anywhere;
+}
+.mv-panel ul {
+  padding-left: 1.1rem;
+  list-style: square;
+}
+.mv-panel li + li {
+  margin-top: 0.35rem;
+}
+.mv-panel li::marker {
+  color: var(--glow);
+}
+.mv-new {
+  padding: 0.1rem 0.6rem;
+  background: #ffe14d;
+  color: #0b0704;
+  font-weight: 650;
+  text-shadow: none;
+}
+.mv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.8rem;
+}
+.mv-facts dt {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.mv-facts dd {
+  font-weight: 650;
+}
+.mv-panel .mv-button {
+  text-shadow: none;
+}
+.mv-steps .mv-button {
+  max-width: 100%;
+}
+.mv-steps span {
+  font-weight: 400;
+}
+.mv-flat-world {
+  position: absolute;
+  inset: 0 0 0 46%;
+  display: grid;
+  place-items: center;
+}
+
+.mv-alarm {
+  position: absolute;
+  z-index: 3;
+  inset: auto auto max(var(--edge), 4vh) var(--edge);
+  width: min(36rem, calc(100vw - 2 * var(--edge)));
+  text-shadow: 0 0 14px #0b0704, 0 0 4px #0b0704;
+}
+.mv-alarm h2 {
+  margin-bottom: 0.8rem;
+  font-size: clamp(3.4rem, 8.5vw, 8rem);
+  font-variant-numeric: tabular-nums;
+}
+.mv-alarm .mv-row {
+  margin-top: 1rem;
+}
+.mv-battle {
+  width: min(29rem, calc(100vw - 2 * var(--edge)));
+}
+.mv-proof {
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+}
+/* The fight: his health on top, yours and your moves at the bottom, and the space between them for the hands. */
+.mv-lord {
+  position: absolute;
+  z-index: 3;
+  top: clamp(4.4rem, 11vh, 6.2rem);
+  left: 50%;
+  width: min(38rem, calc(100vw - 32rem));
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 0 10px #0b0704, 0 0 3px #0b0704;
+}
+.mv-lord h2 {
+  margin-bottom: 0.35rem;
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+}
+.mv-life {
+  position: relative;
+  height: 1.35rem;
+  background: rgb(11 7 4 / 0.8);
+  outline: 1.5px solid rgb(246 234 216 / 0.55);
+  overflow: hidden;
+}
+/* The pale part follows more slowly, so that a blow can be seen. */
+.mv-life::before,
+.mv-life::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--full));
+  transform-origin: left;
+}
+.mv-life::before {
+  background: #ffe2c4;
+  transition: transform 700ms 200ms;
+}
+.mv-life::after {
+  background: linear-gradient(#ff6a42, #b3200f);
+  transition: transform 90ms;
+}
+.mv-life span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+.mv-act,
+.mv-taunt {
+  min-height: 2rem;
+  margin-top: 0.5rem;
+  line-height: 2rem;
+}
+.mv-act {
+  --hue: #ff5a26;
+  display: inline-block;
+  padding: 0 1rem;
+  background: linear-gradient(var(--hue) 0 0) left / calc(var(--full) * 100%) 100% no-repeat, rgb(11 7 4 / 0.8);
+  outline: 1.5px solid var(--hue);
+  color: #fff;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+}
+.mv-act[data-act="rollback"] {
+  --hue: #9d3fd6;
+}
+.mv-act[data-act="outage"] {
+  --hue: #d3121f;
+}
+.mv-bench {
+  position: absolute;
+  z-index: 3;
+  bottom: max(1rem, 2.5vh);
+  left: 50%;
+  display: grid;
+  gap: 0.6rem;
+  width: min(68rem, calc(100vw - 2 * var(--edge)));
+  transform: translateX(-50%);
+}
+.mv-told {
+  min-height: 1.5em;
+  text-align: center;
+  text-shadow: 0 0 10px #0b0704, 0 0 3px #0b0704, 0 0 3px #0b0704;
+}
+.mv-you {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mv-you .mv-life {
+  flex: 1;
+}
+.mv-you .mv-life::after {
+  background: linear-gradient(#7fe0a2, #1d7f4b);
+}
+.mv-you .mv-life[data-low]::after {
+  background: linear-gradient(#ffb23e, #c25a06);
+}
+.mv-moves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+}
+.mv-move {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid var(--tint, #f6ead8);
+  background: rgb(11 7 4 / 0.78);
+  color: #f6ead8;
+  line-height: 1.25;
+  text-align: left;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.mv-move:hover {
+  background: rgb(58 36 20 / 0.9);
+}
+.mv-move:active {
+  transform: translateY(2px);
+}
+/* What is still cooling down is covered from the top. */
+.mv-move::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(11 7 4 / 0.72);
+  transform: scaleY(var(--cool, 0));
+  transform-origin: top;
+}
+.mv-move[aria-disabled] {
+  border-color: rgb(246 234 216 / 0.35);
+  cursor: default;
+}
+.mv-move[data-on] {
+  background: color-mix(in srgb, var(--tint) 32%, #0b0704);
+  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--tint) 60%, transparent);
+}
+.mv-move b {
+  padding-right: 1.4rem;
+}
+.mv-move small {
+  font-size: 0.875rem;
+}
+.mv-move i {
+  color: var(--tint);
+  font-style: normal;
+  font-weight: 700;
+}
+.mv-move kbd {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  font: inherit;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+.mv-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.9rem;
+  font-weight: 800;
+  text-shadow: 0 0 8px #000, 0 0 3px #000;
+}
+.mv-dodge {
+  grid-auto-flow: column;
+  align-content: center;
+  padding-inline: 1.1rem;
+}
+.mv-dodge b {
+  padding: 0;
+}
+.mv-dodge kbd {
+  position: static;
+}
+.mv-blow {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: radial-gradient(closest-side, transparent 45%, rgb(214 20 12 / 0.75) 130%);
+  pointer-events: none;
+  animation: mv-blow 700ms forwards;
+}
+@keyframes mv-blow {
+  to {
+    opacity: 0;
+  }
+}
+@media (hover: none) {
+  .mv-move kbd {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .mv-moves {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .mv-lord {
+    width: calc(100vw - 2 * var(--edge));
+  }
+  .mv-moves {
+    gap: 0.4rem;
+  }
+  .mv-move {
+    padding: 0.45rem 0.5rem;
+  }
+  .mv-move:not(.mv-dodge) b {
+    padding: 0;
+    font-size: 0.9rem;
+  }
+  .mv-move small {
+    font-size: 0.8rem;
+  }
+  .mv-bench,
+  .mv-you {
+    gap: 0.4rem;
+  }
+  .mv-move:not(.mv-dodge) kbd {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .mv-move small {
+    display: none;
+  }
+  .mv-moves {
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .mv-lord {
+    top: 3.6rem;
+  }
+  .mv-lord h2 {
+    display: none;
+  }
+}
+.mv-rifts {
+  z-index: 4;
+}
+.mv-rifts span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: max-content;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  background: #fff1ea;
+  color: #2a0503;
+  font-weight: 700;
+}
+.mv-rifts button:hover span,
+.mv-rifts button:focus-visible span {
+  background: #35e59b;
+}
+
+.mv:is([data-scene="battle"], [data-scene="fallen"]) .mv-still {
+  background-image: url("./stills/battle.jpg");
+}
+
+/* Without 3D the list is the map. */
+.mv[data-flat] .mv-list {
+  inset: 4.2rem 0 5rem;
+  width: auto;
+  padding: 0.5rem var(--edge);
+  background: none;
+}
+.mv[data-flat] .mv-list label {
+  max-width: 23rem;
+}
+.mv[data-flat] .mv-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.4rem 1rem;
+  margin-top: 1rem;
+}
+.mv[data-flat] .mv-list li button {
+  gap: 1.8rem;
+  padding-left: 1.5rem;
+}
+.mv-rifts [hidden] {
+  display: none;
+}
+.mv[data-flat] .mv-rifts {
+  inset: 24vh var(--edge) auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.mv[data-flat] .mv-rifts button {
+  position: static;
+  visibility: visible;
+}
+.mv[data-flat] .mv-rifts button[hidden] {
+  display: none;
+}
+.mv[data-flat] .mv-rifts span {
+  position: static;
+  transform: none;
+}
+
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  .mv-panel {
+    inset: 46dvh 0 0;
+    width: auto;
+    padding: 1rem var(--edge) 1.5rem;
+    background: linear-gradient(transparent, rgb(11 7 4 / 0.9) 5rem);
+  }
+  .mv-panel h2 {
+    font-size: clamp(2.6rem, 12vw, 4.5rem);
+  }
+  .mv-list,
+  .mv[data-flat] .mv-list {
+    inset-block: 4rem 8.5rem;
+  }
+  .mv-flat-world {
+    inset: 5rem 0 54dvh;
+  }
+  .mv-proof li:not(:last-child) {
+    display: none;
+  }
+  .mv-labels span {
+    max-width: 7.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* On a narrow or low screen the tests stand in rows, where a thumb can tell them apart. */
+@media (max-width: 700px), (max-aspect-ratio: 1/1), (max-height: 540px) {
+  .mv .mv-rifts {
+    inset: 6.5rem var(--edge) auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .mv .mv-rifts button:not([hidden]) {
+    position: static;
+    visibility: visible !important;
+    transform: none !important;
+  }
+  .mv .mv-rifts span {
+    position: static;
+    transform: none;
+  }
+}
+/* Too little room for a dot each; the panel says where you are. */
+@media (max-width: 700px), (max-aspect-ratio: 1/1), (max-height: 540px) {
+  .mv-rail {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .mv-alarm h2,
+  .mv-panel h2 {
+    margin-bottom: 0.3rem;
+    font-size: 2.8rem;
+  }
+  .mv-battle {
+    width: auto;
+    right: var(--edge);
+  }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  .mv-battle h2 {
+    margin-bottom: 0.3rem;
+    font-size: 2.8rem;
+  }
+}
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  .mv-growth {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+  .mv-growth h2 {
+    font-size: 2.2rem;
+  }
+  .mv-growth .mv-row {
+    order: 1;
+  }
+}
+.mv[data-scene="fusion"] .mv-still {
+  background: #0b0704 url("./stills/fusion.jpg") 60% 50% / cover;
+}
+/* A small phone: the tests stand two in a row, so that the warning stays readable under them. */
+@media (max-width: 700px) and (max-height: 720px) {
+  .mv .mv-rifts {
+    gap: 0.4rem;
+  }
+  .mv-rifts span {
+    padding: 0 0.6rem;
+    font-size: 0.85rem;
+  }
+  .mv-alarm:not(.mv-battle) h2 {
+    margin-bottom: 0.4rem;
+    font-size: 2.2rem;
+  }
+}
+/* The header: the pages first, then the scenes to play. Only its buttons take a tap, so what is below stays in reach. */
+.mv-top,
+.mv-top #mv-menu,
+.mv-top nav,
+.mv-top [role="group"] {
+  pointer-events: none;
+}
+.mv-top button {
+  pointer-events: auto;
+}
+.mv-top .mv-menu {
+  display: none;
+}
+#mv-menu,
+.mv-top nav,
+.mv-top [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#mv-menu {
+  column-gap: 1.6rem;
+}
+.mv-top [role="group"] button {
+  opacity: 0.85;
+}
+
+/* The words of a page */
+.mv-page h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.mv-page article {
+  display: grid;
+  gap: 0.5rem;
+}
+.mv-page article + article {
+  margin-top: 0.8rem;
+}
+.mv-page .mv-lead {
+  font-size: 1.1rem;
+}
+.mv-skills {
+  display: grid;
+  gap: 0.8rem;
+}
+.mv-skills dt {
+  font-weight: 700;
+  color: #f0b469;
+}
+.mv-links li + li {
+  margin-top: 0.7rem;
+}
+.mv-links span {
+  display: block;
+  font-size: 0.95rem;
+}
+.mv-page :is(.mv-links, .mv-facts) a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.mv-page :is(.mv-links, .mv-facts) a:hover {
+  background: #f6ead8;
+  color: #0b0704;
+}
+
+/* Names in the scene: of the pages, and of the lights that belong to one. */
+.mv-sign span {
+  border: 1.5px solid rgb(246 234 216 / 0.7);
+  background: rgb(11 7 4 / 0.65);
+}
+.mv-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.mv-mark[href] {
+  pointer-events: auto;
+}
+.mv-mark[href]:is(:hover, :focus-visible) span {
+  background: #f6ead8;
+  color: #0b0704;
+  text-shadow: none;
+}
+.mv-labels .mv-mark span {
+  text-align: center;
+  text-wrap: balance;
+}
+.mv-rail [data-page]::before {
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+/* Two rows of header where the pages and the scenes do not fit in one. */
+@media (min-width: 901px) and (max-width: 1240px) {
+  .mv-rail {
+    top: 7rem;
+  }
+  .mv-list {
+    top: 6.6rem;
+  }
+}
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .mv-top {
+    padding-block: 0.3rem;
+  }
+  .mv-top .mv-menu {
+    display: block;
+    border: 1.5px solid rgb(246 234 216 / 0.55);
+    background: rgb(11 7 4 / 0.55);
+    padding-inline: 1rem;
+  }
+  #mv-menu {
+    display: none;
+  }
+  #mv-menu[data-open] {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    display: grid;
+    gap: 0.6rem;
+    max-height: calc(100dvh - 4rem);
+    padding: 0.5rem calc(var(--edge) - 0.6rem) 1.4rem;
+    overflow: auto;
+    background: #080b18;
+    pointer-events: auto;
+  }
+  #mv-menu nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 1.25rem;
+  }
+  #mv-menu [role="group"] {
+    justify-content: flex-start;
+  }
+  #mv-menu nav button {
+    min-height: 3.1rem;
+    text-align: left;
+  }
+}
+.mv-control h2 {
+  font-size: clamp(2.6rem, 5vw, 4.4rem);
+}
+.mv-control p {
+  max-width: 34rem;
+}
+@media (pointer: coarse) {
+  .mv-keys {
+    display: none;
+  }
+}
+.mv-button:disabled {
+  opacity: 0.6;
+}
+.mv-title h1 span {
+  display: block;
+}
+.mv-title .mv-lead {
+  max-width: 30rem;
+}
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  .mv-title h1 span {
+    display: inline;
+  }
+}
+.mv-labels .mv-mark span {
+  top: 0.2rem;
+  max-width: 12.5rem;
+  font-size: 0.88rem;
+}
+/* On a small phone the door needs the room; the menu leads to the collision too. */
+@media (max-width: 700px) and (max-height: 720px) {
+  .mv-title .mv-danger {
+    display: none;
+  }
+}

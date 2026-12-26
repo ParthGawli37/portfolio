@@ -1,0 +1,177 @@
+/* The guide stands at the lower right, clear of the journey's dots. What she says opens on her left. */
+.gd {
+  --size: 8.6rem;
+  position: absolute;
+  z-index: 8;
+  right: calc(var(--edge) + 1.4rem);
+  bottom: 6.2rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+.gd[hidden] {
+  display: none;
+}
+.gd > * {
+  pointer-events: auto;
+}
+.gd-her {
+  position: relative;
+  order: 2;
+  flex: none;
+  width: var(--size);
+  cursor: pointer;
+}
+.gd-body {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 328 / 358;
+  opacity: 0;
+  filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.45));
+  transition: opacity 400ms;
+  animation: gd-float 3.6s ease-in-out infinite alternate;
+}
+.gd-body[data-ready] {
+  opacity: 1;
+}
+@keyframes gd-float {
+  to {
+    translate: 0 -0.6rem;
+  }
+}
+html[data-calm] .gd-body {
+  animation: none;
+}
+.gd-her span {
+  position: absolute;
+  right: 86%;
+  top: 18%;
+  width: max-content;
+  padding: 0.3rem 0.8rem;
+  background: #f6ead8;
+  color: #0b0704;
+  font-weight: 650;
+}
+.gd-her:hover span {
+  background: #ffc56c;
+}
+.gd-talk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  width: min(25rem, 60vw);
+  padding: 1.1rem 1.2rem 0.7rem;
+  background: #160d07;
+  border: 1.5px solid #8a5f33;
+  color: #f6ead8;
+  box-shadow: 0 1rem 2.4rem rgb(0 0 0 / 0.55);
+}
+.gd-text {
+  font-size: 1.1rem;
+  line-height: 1.45;
+  max-height: 11.6rem;
+  scrollbar-width: thin;
+  overflow: auto;
+}
+.gd-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.gd-offers button {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.8rem;
+  border: 1.5px solid rgb(246 234 216 / 0.4);
+  text-align: left;
+}
+.gd-offers [data-go] {
+  border-color: #c8501e;
+  background: #b3441a;
+  color: #fff;
+  font-weight: 650;
+}
+.gd-offers button:hover {
+  background: #f6ead8;
+  color: #0b0704;
+}
+.gd form {
+  display: flex;
+}
+.gd input {
+  flex: 1;
+  min-width: 0;
+  height: 2.9rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid rgb(246 234 216 / 0.55);
+  border-right: 0;
+  background: #0b0704;
+  color: inherit;
+  font-size: 1rem;
+}
+.gd input::placeholder {
+  color: #b7a78f;
+}
+.gd form button {
+  padding: 0 1.1rem;
+  background: #f6ead8;
+  color: #0b0704;
+  font-weight: 700;
+}
+.gd form button:disabled {
+  background: #b7a78f;
+}
+.gd-tools {
+  display: flex;
+  gap: 1.3rem;
+}
+.gd-tools button {
+  min-height: 2.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.gd-tools button:last-child {
+  margin-left: auto;
+}
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  /* The words of a page lie at the bottom here, so she floats under the header. */
+  .gd {
+    --size: 5.4rem;
+    top: 3.9rem;
+    right: 0.4rem;
+    bottom: auto;
+    align-items: flex-start;
+  }
+  .gd[data-open] {
+    left: 0.7rem;
+  }
+  .gd-talk {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    padding: 0.8rem 0.9rem 0.3rem;
+  }
+  .gd-text {
+    font-size: 1rem;
+    max-height: 9rem;
+  }
+  .gd-offers button {
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
+  }
+  .gd-her span {
+    top: 24%;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.95rem;
+  }
+}
+@media (max-height: 540px) {
+  .gd {
+    --size: 5.4rem;
+    bottom: 4.6rem;
+  }
+  .gd-text {
+    max-height: 6.6rem;
+  }
+}

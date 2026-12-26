@@ -1,0 +1,203 @@
+{
+  "repos": [
+    {
+      "created_at": "2026-12-14T12:20:53Z",
+      "description": "A QA agentic system",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Sentinel",
+      "language": "Python",
+      "name": "Sentinel",
+      "pushed_at": "2026-12-25T17:55:00Z"
+    },
+    {
+      "created_at": "2026-12-24T05:13:36Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/live-ai-companion",
+      "language": "JavaScript",
+      "name": "live-ai-companion",
+      "pushed_at": "2026-12-25T17:09:22Z"
+    },
+    {
+      "created_at": "2026-12-05T15:24:02Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/forge",
+      "language": "Python",
+      "name": "forge",
+      "pushed_at": "2026-12-18T16:14:06Z"
+    },
+    {
+      "created_at": "2026-07-15T12:10:50Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ParthGawli37",
+      "language": null,
+      "name": "ParthGawli37",
+      "pushed_at": "2026-12-15T09:51:22Z"
+    },
+    {
+      "created_at": "2026-08-16T07:29:29Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Anime-Sense",
+      "language": "JavaScript",
+      "name": "Anime-Sense",
+      "pushed_at": "2026-08-16T07:31:21Z"
+    },
+    {
+      "created_at": "2026-08-15T13:09:58Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/animesense",
+      "language": "JavaScript",
+      "name": "animesense",
+      "pushed_at": "2026-08-15T13:33:19Z"
+    },
+    {
+      "created_at": "2026-04-24T16:04:03Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ITV-Maven-BDD-BR703",
+      "language": "HTML",
+      "name": "ITV-Maven-BDD-BR703",
+      "pushed_at": "2026-08-13T08:34:46Z"
+    },
+    {
+      "created_at": "2026-07-26T09:08:58Z",
+      "description": "A modular Retrieval-Augmented Generation (RAG) platform for building AI assistants over your own knowledge.",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/docintel-platform",
+      "language": "Python",
+      "name": "docintel-platform",
+      "pushed_at": "2026-08-12T13:14:05Z"
+    },
+    {
+      "created_at": "2026-07-23T05:18:07Z",
+      "description": "My version1 Portfolio web site",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/portfolio",
+      "language": "TypeScript",
+      "name": "portfolio",
+      "pushed_at": "2026-07-23T07:14:35Z"
+    },
+    {
+      "created_at": "2026-05-06T11:16:29Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/AmazonAutomationFramework",
+      "language": "Java",
+      "name": "AmazonAutomationFramework",
+      "pushed_at": "2026-06-18T08:57:18Z"
+    },
+    {
+      "created_at": "2026-06-11T10:08:42Z",
+      "description": "API testing of FakeStore API testing  DEMO with REST ASSURED ",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/FakeStore-API-Automation",
+      "language": "HTML",
+      "name": "FakeStore-API-Automation",
+      "pushed_at": "2026-06-18T08:55:14Z"
+    },
+    {
+      "created_at": "2026-06-06T13:28:07Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Orangehrm-Automation",
+      "language": "Java",
+      "name": "Orangehrm-Automation",
+      "pushed_at": "2026-06-18T07:59:57Z"
+    },
+    {
+      "created_at": "2026-05-03T10:45:28Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Amazon-Automation-Framework",
+      "language": "HTML",
+      "name": "Amazon-Automation-Framework",
+      "pushed_at": "2026-05-04T14:15:48Z"
+    },
+    {
+      "created_at": "2026-05-04T13:57:56Z",
+      "description": "Virtual Assistant with dual persona",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Dual-Persona-AI-Interaction-System",
+      "language": "Python",
+      "name": "Dual-Persona-AI-Interaction-System",
+      "pushed_at": "2026-05-04T14:01:57Z"
+    },
+    {
+      "created_at": "2026-04-24T15:53:45Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ITV-BR703-Maven-District",
+      "language": "HTML",
+      "name": "ITV-BR703-Maven-District",
+      "pushed_at": "2026-04-29T10:40:13Z"
+    },
+    {
+      "created_at": "2026-04-24T15:42:41Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ITV-Maven-APItest",
+      "language": "HTML",
+      "name": "ITV-Maven-APItest",
+      "pushed_at": "2026-04-24T15:47:43Z"
+    },
+    {
+      "created_at": "2026-03-12T05:28:18Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Java-Automation-ITV",
+      "language": "Java",
+      "name": "Java-Automation-ITV",
+      "pushed_at": "2026-04-24T15:36:47Z"
+    },
+    {
+      "created_at": "2026-02-26T10:55:52Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ITV_Java-Programing",
+      "language": "Java",
+      "name": "ITV_Java-Programing",
+      "pushed_at": "2026-04-24T15:35:30Z"
+    },
+    {
+      "created_at": "2026-04-21T10:56:13Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/ITV-Maven-District",
+      "language": "HTML",
+      "name": "ITV-Maven-District",
+      "pushed_at": "2026-04-24T09:46:01Z"
+    },
+    {
+      "created_at": "2026-04-21T13:37:13Z",
+      "description": null,
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Java-ITV-TestNG-Pract",
+      "language": "HTML",
+      "name": "Java-ITV-TestNG-Pract",
+      "pushed_at": "2026-04-21T13:42:16Z"
+    },
+    {
+      "created_at": "2025-11-10T19:08:41Z",
+      "description": " pong game using python ",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/Pong-game",
+      "language": "Python",
+      "name": "Pong-game",
+      "pushed_at": "2025-11-10T19:11:21Z"
+    },
+    {
+      "created_at": "2023-04-19T14:51:07Z",
+      "description": "change the API key to use it more effective",
+      "fork": false,
+      "html_url": "https://github.com/ParthGawli37/AI-Automation-Chatbot3.0",
+      "language": "Python",
+      "name": "AI-Automation-Chatbot3.0",
+      "pushed_at": "2025-11-10T18:56:34Z"
+    }
+  ],
+  "takenOn": "2026-12-26"
+}

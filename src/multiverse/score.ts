@@ -1,0 +1,214 @@
+/**
+ * The music. One short theme runs through the whole story, played by other
+ * instruments in every place: bells in the halls, a choir under the tree,
+ * strings while the worlds close in, brass and drums in the fight.
+ */
+
+export type Mood = "still" | "hall" | "tree" | "city" | "space" | "fusion" | "battle";
+
+interface Scene {
+  /** Beats a minute. */
+  pace: number;
+  /** One chord a bar, in half tones above the low E. */
+  chords: number[][];
+  pad?: number;
+  choir?: number;
+  bells?: number;
+  strings?: number;
+  drums?: number;
+  brass?: number;
+  bass?: number;
+}
+
+const [Em, C, G, D, Am, Bm, F, B] = [[0, 7, 15], [-4, 12, 15], [3, 10, 19], [-2, 14, 17], [5, 12, 20], [7, 14, 22], [1, 8, 17], [7, 11, 18]];
+const SCENES: Record<Exclude<Mood, "still">, Scene> = {
+  hall: { pace: 66, chords: [Em, C, G, D], pad: 1.2, bells: 0.8, bass: 0.5 },
+  tree: { pace: 58, chords: [C, G, Em, D, C, Am, Em, Bm], pad: 1.2, choir: 1.1, bells: 1.1, bass: 0.6 },
+  city: { pace: 96, chords: [Em, Em, F, Em, C, Am, F, B], pad: 0.5, strings: 0.75, drums: 0.45, bass: 0.7 },
+  space: { pace: 96, chords: [Em, F, Em, B], pad: 0.6, choir: 0.9, strings: 0.6, drums: 0.7, bass: 0.8 },
+  fusion: { pace: 108, chords: [Em, C, Am, B], pad: 0.5, choir: 1, strings: 0.8, drums: 1, brass: 0.8, bass: 0.9 },
+  battle: { pace: 132, chords: [Em, Em, C, D, Em, G, F, B], pad: 0.35, choir: 0.45, strings: 1, drums: 1, brass: 0.75, bass: 1 },
+};
+/** The theme: when (in quarters of a bar), how high above the chord's place in the scale, how long. */
+const THEME = [
+  [0, 24, 1.5], [1.5, 31, 0.5], [2, 32, 1], [3, 31, 1],
+  [4, 27, 1.5], [5.5, 26, 0.5], [6, 24, 2],
+  [8, 24, 1.5], [9.5, 31, 0.5], [10, 34, 1], [11, 36, 1],
+  [12, 35, 1.5], [13.5, 31, 0.5], [14, 30, 2],
+];
+const pitch = (step: number) => 41.2 * 2 ** (step / 12);
+
+export function createScore(ctx: BaseAudioContext, dry: AudioNode, wet: AudioNode, hiss: AudioBuffer, small: boolean) {
+  let mood: Mood = "still";
+  let bar = 0;
+  let next = 0;
+  let tension = 0;
+  const bus = ctx.createGain();
+  bus.gain.value = 0;
+  bus.connect(dry);
+  const echo = ctx.createGain();
+  echo.gain.value = 0.55;
+  bus.connect(echo).connect(wet);
+
+  /** One held or struck sound, with its own filter and place between left and right. */
+  function voice(at: number, long: number, loud: number, f: number, o: { type?: OscillatorType; rise?: number; fall?: number; bright?: number; dull?: number; pan?: number; wide?: number; hold?: boolean }) {
+    const g = ctx.createGain();
+    const { rise = 0.01, fall = long, bright = 1200, dull = bright, wide = 0 } = o;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + rise);
+    const end = at + long + (o.hold ? fall : 0);
+    if (o.hold) g.gain.setValueAtTime(loud, Math.max(at + rise, at + long));
+    g.gain.exponentialRampToValueAtTime(loud * 0.015, end - 0.01);
+    g.gain.linearRampToValueAtTime(0, end);
+    const soft = ctx.createBiquadFilter();
+    soft.frequency.setValueAtTime(bright, at);
+    soft.frequency.exponentialRampToValueAtTime(dull, end);
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = o.pan ?? 0;
+    for (const detune of wide ? [-wide, wide] : [0]) {
+      const osc = ctx.createOscillator();
+      osc.type = o.type ?? "sine";
+      osc.frequency.value = f;
+      osc.detune.value = detune;
+      osc.connect(soft);
+      osc.start(at);
+      osc.stop(end + 0.05);
+    }
+    soft.connect(g).connect(pan).connect(bus);
+  }
+  function bell(at: number, f: number, loud: number, pan: number) {
+    voice(at, 3.2, loud, f, { bright: 6000, pan });
+    voice(at, 1.6, loud * 0.4, f * 2.76, { bright: 9000, pan });
+    voice(at, 0.5, loud * 0.22, f * 5.4, { bright: 12000, pan });
+  }
+  /** Voices on "ah": a buzz through the resonances of a mouth. */
+  function sing(at: number, long: number, f: number, loud: number, pan: number) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + long * 0.35);
+    g.gain.linearRampToValueAtTime(0, at + long * 1.3);
+    const place = ctx.createStereoPanner();
+    place.pan.value = pan;
+    const sway = ctx.createOscillator();
+    sway.frequency.value = 4.6 + pan;
+    const depth = ctx.createGain();
+    depth.gain.value = 9;
+    sway.connect(depth);
+    const mouths = [[680, 1], [1080, 0.55], [2600, 0.16]].map(([at2, much]) => {
+      const m = ctx.createBiquadFilter();
+      m.type = "bandpass";
+      m.frequency.value = at2;
+      m.Q.value = 6;
+      const share = ctx.createGain();
+      share.gain.value = much;
+      m.connect(share).connect(g);
+      return m;
+    });
+    for (const detune of small ? [0] : [-9, 8]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.detune.value = detune;
+      depth.connect(o.detune);
+      for (const m of mouths) o.connect(m);
+      o.start(at);
+      o.stop(at + long * 1.3);
+    }
+    sway.start(at);
+    sway.stop(at + long * 1.3);
+    g.connect(place).connect(bus);
+  }
+  function drum(at: number, loud: number, low: boolean, pan = 0) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(low ? 105 : 175, at);
+    o.frequency.exponentialRampToValueAtTime(low ? 38 : 82, at + 0.16);
+    g.gain.setValueAtTime(loud, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + (low ? 0.75 : 0.4));
+    o.connect(g).connect(bus);
+    o.start(at);
+    o.stop(at + 0.8);
+    tap(at, loud * 0.45, low ? 420 : 900, low ? 0.09 : 0.06, pan);
+  }
+  function tap(at: number, loud: number, f: number, long: number, pan: number) {
+    const n = ctx.createBufferSource();
+    n.buffer = hiss;
+    const b = ctx.createBiquadFilter();
+    b.type = "bandpass";
+    b.frequency.value = f;
+    b.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(loud, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + long);
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    n.connect(b).connect(g).connect(p).connect(bus);
+    n.start(at, (bar * 0.37 + f * 0.001) % 1.5, long + 0.02);
+  }
+
+  function compose(at: number, scene: Scene) {
+    const beat = 60 / scene.pace;
+    const long = beat * 4;
+    const chord = scene.chords[bar % scene.chords.length];
+    const pans = [-0.5, 0.45, 0];
+    if (scene.pad)
+      chord.forEach((s, i) => voice(at, long * 0.7, 0.036 * scene.pad!, pitch(s + 12), { type: "sawtooth", rise: long * 0.35, fall: long * 0.6, hold: true, bright: 340 + tension * 700, dull: 260, pan: pans[i], wide: 7 }));
+    if (scene.bass) voice(at, long * 0.95, 0.11 * scene.bass, pitch(chord[0] + 12), { type: "triangle", rise: 0.04, bright: 520, dull: 160 });
+    if (scene.choir) (small ? chord.slice(1) : chord).forEach((s, i) => sing(at, long, pitch(s + 24), 0.075 * scene.choir!, pans[i]));
+    if (scene.strings) {
+      const steps = scene.pace > 120 && !small ? 16 : 8;
+      const run = [0, 0, 7, 0, 12, 0, 7, 3];
+      for (let i = 0; i < steps; i++) {
+        const strong = i % (steps / 4) === 0;
+        const s = chord[0] + 24 + (i % 8 === 7 ? chord[2] - chord[0] - 12 : run[i % 8]);
+        const f = pitch(s);
+        voice(at + (i * long) / steps, (long / steps) * 0.95, (strong ? 0.085 : 0.052) * scene.strings, f, { type: "sawtooth", rise: 0.012, bright: 1900 + tension * 2600, dull: 600, pan: i % 2 ? 0.35 : -0.35, wide: 6 });
+      }
+    }
+    if (scene.drums) {
+      const hits = scene.pace > 120 ? [0, 3, 6, 8, 11, 12, 14] : [0, 3, 6, 8, 14];
+      for (const h of hits) drum(at + (h * long) / 16, (h === 0 ? 0.42 : h === 8 ? 0.3 : 0.17) * scene.drums, h % 8 === 0, h % 4 ? 0.3 : -0.2);
+      if (scene.pace > 120) for (let i = 2; i < 16; i += 4) tap(at + (i * long) / 16, 0.09, 7000, 0.05, 0.4);
+      if (bar % 4 === 3) for (let i = 10; i < 16; i++) drum(at + (i * long) / 16, (0.06 + (i - 10) * 0.035) * scene.drums, false, (i - 13) * 0.15);
+    }
+    // The theme takes four bars and rests for as long.
+    const part = bar % 8;
+    if (part < 4 && (scene.brass || scene.bells))
+      for (const [when, step, lasts] of THEME) {
+        if (Math.floor(when / 4) !== part) continue;
+        const t = at + (when % 4) * beat;
+        // The theme bends to the chord under it.
+        const fits = chord.map((s) => ((s % 12) + 12) % 12);
+        const near = [0, -1, 1, -2, 2].find((d) => fits.includes((step + d) % 12)) ?? 0;
+        const f = pitch(when % 4 === 0 ? step + near : step);
+        if (scene.brass) {
+          voice(t, lasts * beat * 0.85, 0.07 * scene.brass, f, { type: "sawtooth", rise: 0.07, fall: 0.25, hold: true, bright: 2400, dull: 1100, wide: 5 });
+          voice(t, lasts * beat * 0.85, 0.05 * scene.brass, f / 2, { type: "sawtooth", rise: 0.07, fall: 0.25, hold: true, bright: 900, dull: 500, wide: 8 });
+        } else bell(t, f * 2, 0.045 * scene.bells!, when % 2 ? 0.4 : -0.4);
+      }
+    else if (scene.bells) for (const [i, w] of [0.5, 2, 3.25].entries()) bell(at + w * beat, pitch(chord[(i + bar) % 3] + 36), 0.026 * scene.bells, [0.6, -0.6, 0.2][i]);
+  }
+
+  return {
+    /** Which place the story is at. It changes with the next bar; from silence it begins at once. */
+    play(want: Mood, tight = 0) {
+      tension = tight;
+      if (want === mood) return;
+      mood = want;
+      bar = 0;
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setTargetAtTime(want === "still" ? 0 : 1, ctx.currentTime, want === "still" ? 0.12 : 0.5);
+      if (want !== "still") next = Math.max(ctx.currentTime + 0.05, Math.min(next, ctx.currentTime + 0.9));
+    },
+    /** Writes the bars that begin before `until`. */
+    write(until: number) {
+      while (mood !== "still" && next < until) {
+        if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+        const scene = SCENES[mood];
+        compose(next, scene);
+        next += 240 / scene.pace;
+        bar++;
+      }
+    },
+  };
+}
