@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { NOISE, NOISE_UNIFORMS } from "./noise";
+import { createSap } from "./sap";
 import type { Universe } from "./universes";
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -76,17 +77,22 @@ const STRAND_FRAGMENT = `
     vec3 gold = mix(hue, vec3(0.8, 0.88, 1.0), 0.15);
     float sap = pow(0.5 + 0.5 * sin(at.x * 26.0 - time * (0.45 + own.x * 0.4) + own.x * 60.0), 60.0);
     c += gold * sap * (0.12 + own.z * 0.3) * face;
+    // Energy that rises from the tips of the roots to the leaves, in all vines together.
+    float rise = pow(0.5 + 0.5 * sin(at.x * 34.0 - time * 3.4 + own.x * 1.8), 14.0) * smoothstep(1.0, 0.75, at.x);
+    float tip = smoothstep(0.17, 0.0, at.x);
+    c += mix(hue, vec3(1.0), 0.18) * rise * (0.12 + fibre * 0.5) * face;
+    c += mix(root, vec3(0.5, 1.0, 0.9), 0.3) * tip * tip * (0.05 + fibre * fibre * 1.1 + rise * 0.5) * (0.15 + face);
     float wave = exp(-pow((at.x - surge) * 11.0, 2.0));
     c += mix(gold, vec3(1.0), 0.08) * wave * (0.05 + face * 0.4);
     c = mix(c, c * 0.35 + tint * 0.5 * face, own.w * smoothstep(0.86, 1.0, at.x));
-    c *= 1.0 - deep * 0.75;
+    c *= 1.0 - deep * 0.75 * (1.0 - tip);
     c += tint * (grown < 1.0 ? smoothstep(grown - 0.04, grown, at.x) * 2.5 : 0.0);
     gl_FragColor = vec4(c * 0.62 * fade, 1.0);
   }`;
 
 /** The glow round a vine: a wider sheath, brightest along its middle and gone at its edge. */
 const GLOW_FRAGMENT = STRAND_FRAGMENT.replace(/gl_FragColor = .*/, `float soft = pow(face, 3.5);
-    gl_FragColor = vec4(gold * (0.006 + 0.03 * well + 0.09 * wave) * (1.0 - low * 0.72) * soft * (1.0 - deep * 0.8) * smoothstep(5.0, 16.0, distance(cameraPosition, spot)) * fade, 1.0);`);
+    gl_FragColor = vec4(gold * (0.006 + 0.03 * well + 0.09 * wave + 0.06 * rise + 0.03 * tip) * (1.0 - low * 0.72) * soft * (1.0 - deep * 0.8) * smoothstep(5.0, 16.0, distance(cameraPosition, spot)) * fade, 1.0);`);
 
 const LEAF_VERTEX = `
   attribute vec3 trait; attribute vec3 away;
@@ -278,6 +284,7 @@ export function createTree(small: boolean) {
       o.geometry.dispose();
       o.material.dispose();
     }
+    river?.dispose();
   };
   const leaves = (spots: Float32Array, traits: Float32Array, aways: Float32Array, tint: THREE.Color, home: THREE.Vector3, branch: THREE.IUniform<number>, full: THREE.IUniform<number>) => {
     const g = new THREE.BufferGeometry();
@@ -380,6 +387,7 @@ export function createTree(small: boolean) {
     tips.forEach((tip, k) => {
       const path = lineOf(vine, tip, roll);
       if (!k) {
+        main.push(path);
         weave.tube(path, (u) => 0.012 + girthAt(u) * thick, steps, thick > 0.2 ? sides : 4, 0, 1, vine.own);
         glow.tube(path, (u) => (0.16 + girthAt(u) * (thick + 0.12)) * 2.7, small ? 44 : 64, 6, 0, 1, vine.own);
         tendrils(weave, path, vine, thick, 0.68, 0.96, small ? 2 : 5, roll);
@@ -403,6 +411,10 @@ export function createTree(small: boolean) {
     group.add(new THREE.Mesh(glow.done(), halo));
   };
 
+  /** The main line of every vine woven so far. */
+  let main: Path[] = [];
+  let river: THREE.Texture | undefined;
+
   whole.add(group);
 
   return {
@@ -412,6 +424,7 @@ export function createTree(small: boolean) {
     setHeight: (pixels: number) => void (shared.scale.value = pixels * 0.8),
     build(hung: Hung[]) {
       clear();
+      main = [];
       const { wide, middle } = crownOf(hung.length);
       // Branches that belong to the tree itself, so that it stands whole however few projects there are.
       const [trunk, glow] = [weaver(), weaver()];
@@ -426,6 +439,10 @@ export function createTree(small: boolean) {
         grow(trunk, glow, vineTo(tips[0], (roll() - 0.5) * 2, roll, false), tips, [0.3, 0.85, 0.5, 0.16, 0.62][i % 5], roll);
       }
       show(trunk, glow, STARLIGHT, { value: 1 });
+      const feet = Array.from({ length: ROOTS }, (_, k) => ring(footOf(k), 51, GROUND - 4.8));
+      const sap = createSap(main, feet, GROUND, FORK, shared, small);
+      river = sap.path;
+      group.add(sap.pools, sap.sparks);
       // Clouds and glowing dust fill the gaps between the vines, from the roots to where the limbs part.
       const mist = small ? 480 : 1300;
       const [spots, traits, aways] = [new Float32Array(mist * 3), new Float32Array(mist * 3), new Float32Array(mist * 3)];
