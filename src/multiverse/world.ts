@@ -1016,7 +1016,8 @@ export function createWorld(options: WorldOptions) {
     split = Math.max(0, split - dt * 1.9);
     grade.lerp(wantGrade, 1 - Math.exp(-5 * dt));
     const u = last_.uniforms;
-    u.warp.value = warp;
+    // Inside a wormhole the picture stays sharp, so its fine threads can be seen.
+    u.warp.value = warp * (wormhole.mesh.visible ? 0.2 : 1);
     // Black and amber at the door and in the battle. The rooms and the open sky keep their own colours.
     const mood = walk ? (walk.id === "home" ? 0.3 : CONTROL.includes(walk.id) ? 0.06 : 0.12) : phase === "battle" ? 0.22 : outside ? 0.05 : 0.14;
     noir = calm ? mood : ease(noir, mood, 2, dt);
@@ -1028,7 +1029,10 @@ export function createWorld(options: WorldOptions) {
     // The windows and fires of the collision are bright enough to need far less glow.
     bloom.strength = inSpace ? 0.08 : colliding ? 0.13 : fusing ? 0.16 : 0.55;
     bloom.threshold = colliding || fusing ? 1.1 : 0.72;
+    // Deep in the wormhole the rest of space is hidden, so it is not drawn.
+    if (wormhole.covers()) camera.layers.set(1);
     composer.render(dt);
+    camera.layers.set(0);
     keepUp(t);
   }
 
