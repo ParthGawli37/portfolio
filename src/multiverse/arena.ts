@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { disposeAll } from "./dispose";
+import { createLord } from "./lord";
 import { NOISE, NOISE_UNIFORMS } from "./noise";
 import type { Universe } from "./universes";
 
-const HAZE = new THREE.Color(0x2b0710);
+const HAZE = new THREE.Color(0x0a1a2b);
 
 /** Where each project's piece of ground lies in the patchwork, nearest first. */
 function plots(total: number) {
@@ -46,7 +47,9 @@ export function createArena(small: boolean) {
         float top = step(0.5, n.y);
         float grain = noise(spot * 0.55) * 0.6 + noise(spot * 2.3) * 0.4;
         vec3 base = mix(a, b, smoothstep(0.3, 0.8, grain) * top);
-        vec3 key = mix(vec3(1.0, 0.42, 0.3), vec3(1.0, 0.85, 0.6), freed) * 1.5;
+        // Under him the worlds have lost most of their colour.
+        base = mix(vec3(dot(base, vec3(0.33))), base, 0.4 + 0.6 * freed) * mix(0.6, 1.0, freed);
+        vec3 key = mix(vec3(0.3, 0.45, 0.66), vec3(1.0, 0.85, 0.6) * 1.5, freed);
         vec3 lit = base * (0.07 + key * max(0.0, dot(normalize(n), normalize(vec3(0.15, 0.75, -0.65)))) * 1.1);
         // Where two projects were forced together the seam still burns.
         float pulse = 0.6 + 0.4 * sin(time * 1.3 + spot.x * 0.12 + spot.z * 0.09);
@@ -123,92 +126,14 @@ export function createArena(small: boolean) {
     places = worlds.map((w, i) => ({ id: w.id, at: new THREE.Vector3(centres[i].x, drop(centres[i].x, centres[i].y) + 5, centres[i].y) }));
   }
 
-  // The ruler: a blank split mask, a broken crown, and armour that floats around nothing.
   const boss = new THREE.Group();
   boss.position.set(0, -30, -150);
   group.add(boss);
-  const parts: THREE.ShaderMaterial[] = [];
-  const armour = (kind: number, half = 0) => {
-    const m = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide,
-      uniforms: { ...NOISE_UNIFORMS, time: uniforms.time, fall: { value: 0 }, hurt: { value: 0 }, kind: { value: kind }, half_: { value: half }, haze: uniforms.haze, cracks: { value: 0 } },
-      vertexShader: `varying vec3 p; varying vec3 spot; void main() { p = position; vec4 w = modelMatrix * vec4(position, 1.0); spot = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `
-        varying vec3 p; varying vec3 spot; uniform float time; uniform float fall; uniform float hurt; uniform float kind; uniform float half_; uniform float cracks; uniform vec3 haze;
-        ${NOISE}
-        void main() {
-          if (half_ != 0.0 && p.x * half_ < -0.012) discard;
-          float eaten = noise(spot * 0.16) * 0.7 + noise(spot * 0.7) * 0.3;
-          if (eaten < fall * 1.1 - 0.05) discard;
-          vec3 n = normalize(cross(dFdx(spot), dFdy(spot)));
-          vec3 view = normalize(cameraPosition - spot);
-          if (dot(n, view) < 0.0) n = -n;
-          float edge = pow(1.0 - max(0.0, dot(n, view)), 2.0);
-          vec3 base = kind > 0.5 ? vec3(0.3, 0.27, 0.3) : vec3(0.05, 0.045, 0.06);
-          float below = max(0.0, dot(n, normalize(vec3(0.35, -0.5, 0.75))));
-          float side = max(0.0, dot(n, normalize(vec3(-0.85, 0.35, 0.2))));
-          vec3 c = base * (0.06 + below * vec3(1.0, 0.2, 0.1) * 0.55 + side * vec3(0.75, 0.6, 1.0) * 0.75) + vec3(0.9, 0.12, 0.08) * edge * 0.35;
-          if (kind > 0.5) {
-            // One slit from brow to chin, and no eyes.
-            float slit = smoothstep(0.075, 0.03, abs(p.x) - 0.03 * sin(p.y * 5.0)) * smoothstep(-0.8, -0.55, p.y) * smoothstep(0.75, 0.4, p.y);
-            float split = (1.0 - smoothstep(0.0, 0.035, abs(noise(p * 3.1 + 2.0) - 0.5))) * smoothstep(0.0, 1.0, cracks * 1.6 - noise(p * 1.4));
-            c += vec3(1.0, 0.13, 0.05) * (slit * (3.0 + sin(time * 3.0)) + split * 2.5);
-          } else c += vec3(1.0, 0.12, 0.04) * smoothstep(0.03, 0.0, abs(noise(spot * 0.11) - 0.5)) * (0.25 + cracks);
-          c += vec3(1.0, 0.75, 0.45) * hurt * (0.3 + edge) + vec3(1.0, 0.5, 0.2) * 3.0 * smoothstep(0.08, 0.0, eaten - fall * 1.1 + 0.05) * step(0.01, fall);
-          gl_FragColor = vec4(mix(c, haze, 0.3 * (1.0 - smoothstep(-10.0, 60.0, spot.y)) + 0.08), 1.0);
-        }`,
-    });
-    parts.push(m);
-    return m;
-  };
-  const plate = armour(0);
-  const robe = new THREE.Mesh(
-    new THREE.LatheGeometry([[52, -20], [40, 4], [22, 34], [17, 44], [25, 58], [30, 68], [21, 74], [7, 80]].map(([r, y]) => new THREE.Vector2(r, y)), 11),
-    plate,
-  );
-  robe.scale.z = 0.6;
-  boss.add(robe);
-  const shard = new THREE.OctahedronGeometry(1, 0);
-  const piece = (x: number, y: number, z: number, w: number, h: number, lean: number, parent: THREE.Object3D = boss) => {
-    const m = new THREE.Mesh(shard, plate);
-    m.position.set(x, y, z);
-    m.scale.set(w, h, w * 0.7);
-    m.rotation.z = lean;
-    parent.add(m);
-    return m;
-  };
-  for (const side of [-1, 1])
-    for (let i = 0; i < 6; i++) piece(side * (24 + i * 4.2), 73 + i * 1.2 - i * i * 0.5, 2 - i, 4.4 - i * 0.2, 17 - i * 1.6, -side * (0.35 + i * 0.27));
-  const crown = new THREE.Group();
-  crown.position.y = 106;
-  boss.add(crown);
-  for (let i = 0; i < 13; i++) {
-    const a = (i / 13) * Math.PI * 2;
-    // Two pieces are missing: it was broken before.
-    if (i === 4 || i === 9) continue;
-    const spike = piece(Math.cos(a) * 15, (i % 3) * 1.6, Math.sin(a) * 15, 1.9, 8 + (i % 4) * 2.4, 0, crown);
-    spike.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
-  }
-  const mask = new THREE.LatheGeometry([[0, -1.12], [0.3, -0.9], [0.66, -0.42], [0.92, 0.12], [1, 0.42], [0.84, 0.52], [0.8, 0.86], [0.42, 1.02], [0, 1.04]].map(([r, y]) => new THREE.Vector2(r, y)), 8, Math.PI / 8);
-  for (const side of [-1, 1]) {
-    piece(side * 11.5, 84, 5, 3, 15, side * 0.32);
-    piece(side * 15, 92, 1, 2.6, 17, -side * 0.28);
-  }
-  const halves = [-1, 1].map((side) => {
-    const m = new THREE.Mesh(mask, armour(1, side));
-    m.position.set(0, 92, 8);
-    m.scale.set(12, 16.5, 9.5);
-    boss.add(m);
-    return m;
-  });
-  const hands = [-1, 1].map((side) => {
-    const hand = new THREE.Group();
-    piece(0, 0, 0, 5.5, 7, 0.2, hand);
-    for (let f = 0; f < 4; f++) piece(side * (f * 3.3 - 5), -11 - (f === 1 || f === 2 ? 2 : 0), 3, 1.5, 6.5, side * (f - 1.5) * 0.14, hand);
-    piece(-side * 8.5, -4, 3, 1.5, 5.5, -side * 0.9, hand);
-    boss.add(hand);
-    return hand;
-  });
+  const lord = createLord(small);
+  lord.uniforms.haze = uniforms.haze;
+  lord.group.position.y = 45;
+  lord.group.scale.setScalar(15);
+  boss.add(lord.group);
 
   // What a test suite looks like when it runs at him.
   const beamUniforms = { ...NOISE_UNIFORMS, time: uniforms.time, run: { value: 0 }, tint: { value: new THREE.Color(0x7fe8ff) } };
@@ -330,7 +255,6 @@ export function createArena(small: boolean) {
       state.burst = Math.max(0, calm ? 0 : state.burst - dt / 0.5);
       if (state.fallen) state.fall = calm ? 1.2 : Math.min(1.2, state.fall + dt / 3.4);
       uniforms.freed.value = Math.min(1, state.fall);
-      const wounds = (1 - state.left) * 3;
       const up = 1 - (1 - state.rise) ** 3;
       const breathe = Math.sin(time * 0.7);
       const reach = Math.max(state.charge, state.thrown);
@@ -339,29 +263,17 @@ export function createArena(small: boolean) {
       boss.position.z = -150 - state.hurt * 10 + lean * 52 + state.thrown * 8;
       boss.rotation.x = lean * 0.16 + state.thrown * 0.06;
       boss.rotation.z = state.hurt * 0.06 * state.side;
-      boss.visible = state.fall < 1.15;
-      crown.rotation.y = time * (0.16 + reach * 0.01);
-      crown.visible = state.fall < 0.8;
-      crown.position.y = 106 + breathe + wounds * 3;
-      crown.scale.setScalar(1 + Math.min(wounds, 2.4) * 0.14);
-      const apart = Math.max(0, wounds - 1.2) * 0.8;
-      halves.forEach((m, i) => {
-        const side = i ? 1 : -1;
-        m.position.set(side * (apart + state.fall * 26), 92 + breathe * 0.6 - state.fall * 20, 8);
-        m.rotation.z = -side * (apart * 0.05 + state.fall * 0.9);
-      });
+      boss.visible = state.fall < 1.2;
+      const u = lord.uniforms;
+      u.time.value = time % 997;
+      u.still.value = Number(calm);
+      u.hurt.value = calm ? 0 : state.hurt;
+      u.wounds.value = Math.min(1, 1 - state.left);
+      u.fall.value = state.fall;
+      u.charge.value = reach;
       // His hands close round what he prepares, and open when he lets it go.
-      hands.forEach((h, i) => {
-        const side = i ? 1 : -1;
-        const near = Math.min(1, state.charge * 2.2) * (1 - state.thrown);
-        h.position.set(side * (60 + Math.sin(time * 0.5 + i) * 3 - near * 34 + state.thrown * 14), 54 + Math.cos(time * 0.6 + i * 2) * 4 + near * 12 + state.thrown * 20, 34 + near * 14);
-        h.rotation.z = side * (0.25 + 0.1 * Math.sin(time * 0.4 + i) - near * 0.9);
-      });
-      for (const m of parts) {
-        m.uniforms.fall.value = Math.min(1.1, state.fall);
-        m.uniforms.hurt.value = state.hurt;
-        m.uniforms.cracks.value = Math.min(1, 1 - state.left);
-      }
+      const near = Math.min(1, state.charge * 2.2) * (1 - state.thrown);
+      u.pull.value.set(-near * 1.5 + state.thrown * 0.9, breathe * 0.12 + near * 0.5 + state.thrown * 1.2, near * 0.9);
       target.set(0, boss.position.y + 90, boss.position.z + 16);
       const palms = spare.set(0, boss.position.y + 60, boss.position.z + 52);
       orb.visible = state.fall === 0 && (reach > 0.01 || state.burst > 0);
@@ -377,6 +289,7 @@ export function createArena(small: boolean) {
     },
     dispose() {
       disposeAll(group);
+      lord.dispose();
       tile.dispose();
       spire.dispose();
     },

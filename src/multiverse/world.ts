@@ -908,7 +908,7 @@ export function createWorld(options: WorldOptions) {
     const aside = calm ? 0 : Math.sin(stance.step ** 0.7 * Math.PI) * stance.side;
     down = calm ? Number(stance.lost) : ease(down, stance.lost ? 1 : 0, 2, dt);
     camera.position.set(lean.x * 1.2 + j(1) + aside * 6.5, 3.1 + lean.y * 0.4 + j(1.3) - Math.abs(aside) * 0.7 - down * 2.1 - jolt * 0.3, 8.6 - push * 0.8 + jolt * 0.9);
-    look.set(lean.x * 9 + aside * 5, (tall ? 30 : 43) + lean.y * 3 + down * 16 + jolt * 9, -150);
+    look.set(lean.x * 9 + aside * 5, (tall ? 37 : 43) + lean.y * 3 + down * 16 + jolt * 9, -150);
     camera.lookAt(look);
     camera.rotation.z += j(0.7) * 0.05 - aside * 0.09 + down * 0.16 + jolt * 0.05 * stance.side;
     camera.updateMatrixWorld();
@@ -969,6 +969,7 @@ export function createWorld(options: WorldOptions) {
     if (!calm) time += dt;
     const outside = map.visible;
     arena.group.visible = phase === "battle";
+    sky.uniforms.crash.value = Number(phase === "battle");
     const colliding = !outside && phase !== "battle";
     collision.group.visible = colliding;
     const inSpace = colliding && collision.view === 2;
@@ -1019,7 +1020,7 @@ export function createWorld(options: WorldOptions) {
     // Inside a wormhole the picture stays sharp, so its fine threads can be seen.
     u.warp.value = warp * (wormhole.mesh.visible ? 0.2 : 1);
     // Black and amber at the door and in the battle. The rooms and the open sky keep their own colours.
-    const mood = walk ? (walk.id === "home" ? 0.3 : CONTROL.includes(walk.id) ? 0.06 : 0.12) : phase === "battle" ? 0.22 : outside ? 0.05 : 0.14;
+    const mood = walk ? (walk.id === "home" ? 0.3 : CONTROL.includes(walk.id) ? 0.06 : 0.12) : phase === "battle" ? 0.04 : outside ? 0.05 : 0.14;
     noir = calm ? mood : ease(noir, mood, 2, dt);
     u.noir.value = noir;
     u.flash.value = Math.min(1, flash) ** 1.5;
