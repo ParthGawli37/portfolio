@@ -13,6 +13,8 @@ export const DODGE = { seconds: 0.7, cooldown: 2.6 };
 export interface Move {
   id: string;
   name: string;
+  /** For the round buttons on a phone: the name, and what it does. */
+  short: readonly [string, string];
   /** What it does, in a few words. */
   effect: string;
   tint: string;
@@ -31,12 +33,12 @@ export interface Move {
 
 /** The tools and components that the frameworks on the resume are built with. Three of them attack, the other three win the fight in the right order. */
 export const MOVES: Move[] = [
-  { id: "selenium", name: "Selenium WebDriver", effect: "Slow and heavy", tint: "#ffd27a", cooldown: 13, damage: 220, hits: 1, windup: 1.3 },
-  { id: "testng", name: "TestNG", effect: "Stops his attack", tint: "#7fe8ff", cooldown: 6.5, damage: 90, hits: 1, windup: 0.15, breaks: true },
-  { id: "poi", name: "Apache POI", effect: "Three rows of data, three quick hits", tint: "#b8ff9a", cooldown: 3.2, damage: 18, hits: 3, windup: 0.1 },
-  { id: "cucumber", name: "Cucumber BDD", effect: "Next attack hits twice as hard", tint: "#8dffb0", cooldown: 11, damage: 0, hits: 0, windup: 0, doubles: true },
-  { id: "pom", name: "Page Object Model", effect: "Shield against one attack", tint: "#a9c4ff", cooldown: 9, damage: 0, hits: 0, windup: 0, guards: true },
-  { id: "jenkins", name: "Jenkins", effect: "Runs again: 25 health back", tint: "#ff9d7a", cooldown: 17, damage: 0, hits: 0, windup: 0, heals: 25 },
+  { id: "selenium", name: "Selenium WebDriver", short: ["Selenium", "heavy hit"], effect: "Slow and heavy", tint: "#ffd27a", cooldown: 13, damage: 220, hits: 1, windup: 1.3 },
+  { id: "testng", name: "TestNG", short: ["TestNG", "stops him"], effect: "Stops his attack", tint: "#7fe8ff", cooldown: 6.5, damage: 90, hits: 1, windup: 0.15, breaks: true },
+  { id: "poi", name: "Apache POI", short: ["POI", "quick hits"], effect: "Three rows of data, three quick hits", tint: "#b8ff9a", cooldown: 3.2, damage: 18, hits: 3, windup: 0.1 },
+  { id: "cucumber", name: "Cucumber BDD", short: ["Cucumber", "next ×2"], effect: "Next attack hits twice as hard", tint: "#8dffb0", cooldown: 11, damage: 0, hits: 0, windup: 0, doubles: true },
+  { id: "pom", name: "Page Object Model", short: ["POM", "shield"], effect: "Shield against one attack", tint: "#a9c4ff", cooldown: 9, damage: 0, hits: 0, windup: 0, guards: true },
+  { id: "jenkins", name: "Jenkins", short: ["Jenkins", "heals"], effect: "Runs again: 25 health back", tint: "#ff9d7a", cooldown: 17, damage: 0, hits: 0, windup: 0, heals: 25 },
 ];
 
 export type ActId = "build" | "rollback" | "outage";

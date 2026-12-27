@@ -276,7 +276,7 @@ export default function Battle({ count, name, turns, world, clock, narrator, onW
           {MOVES.map((m, i) => {
             const wait = f.wait[m.id] ?? 0;
             return (
-              <button key={m.id} className="mv-move" aria-disabled={wait > 0 || undefined} data-on={(m.doubles && f.marked > 0) || (m.guards && f.guarded > 0) || (m.breaks && !!act && !wait && f.act?.id !== "build") || undefined} onClick={() => play(m)} style={{ "--cool": wait / m.cooldown, "--tint": m.tint } as CSSProperties}>
+              <button key={m.id} className="mv-move" aria-disabled={wait > 0 || undefined} data-short={m.short[0]} data-does={m.short[1]} data-on={(m.doubles && f.marked > 0) || (m.guards && f.guarded > 0) || (m.breaks && !!act && !wait && f.act?.id !== "build") || undefined} onClick={() => play(m)} style={{ "--cool": wait / m.cooldown, "--tint": m.tint } as CSSProperties}>
                 <kbd aria-hidden="true">{i + 1}</kbd>
                 <b>{m.name}</b>
                 <small>

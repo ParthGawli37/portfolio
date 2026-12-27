@@ -1,0 +1,692 @@
+/* The multiverse on a phone: it fills the screen behind the words, and the words fill the screen too. */
+.pk {
+  --bar: calc(3.6rem + env(safe-area-inset-bottom));
+  touch-action: pan-y;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pk .sp,
+.pk dialog,
+.pk input {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+.pk-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pk-live,
+.pk-live canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pk-live[hidden] {
+  display: block;
+  visibility: hidden;
+}
+/* Names that hang in the scene: desks, the window and the nearest stars */
+.pk-signs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pk-signs button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.3rem 0.65rem;
+  translate: -50% -50%;
+  background: rgb(8 5 3 / 0.62);
+  color: #f6ead8;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.pk-signs button[hidden] {
+  display: none;
+}
+/* Filmed wider than the phone. The middle shows, and a finger moves the rest into view. */
+.pk-layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: max(100%, 88.9vw);
+  aspect-ratio: 9 / 8;
+  max-width: none;
+  transform: translate3d(calc(-50% + var(--pan, 0px)), -50%, 0);
+  will-change: transform, opacity;
+}
+.pk-full {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  transform: none;
+}
+.pk-over {
+  pointer-events: none;
+  will-change: auto;
+}
+.pk-planet,
+.pk-plain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pk-plain {
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 400ms;
+}
+.pk-plain[data-shown] {
+  opacity: 1;
+}
+
+/* Dark enough to read on, clear enough to see where one is. */
+.pk-shade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(rgb(8 5 3 / 0.6), transparent 6rem, transparent 60%, rgb(8 5 3 / 0.5));
+  pointer-events: none;
+}
+.pk-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(8 5 3 / 0.68);
+  opacity: 0;
+  transition: opacity 450ms;
+}
+.pk[data-words] .pk-shade::after {
+  opacity: 1;
+}
+.pk[data-words][data-world] .pk-shade::after {
+  opacity: 0.86;
+}
+
+/* The words of a page or a planet: the whole screen, from the header to the bar. */
+.pk-words {
+  position: absolute;
+  z-index: 3;
+  inset: 3.4rem 0 var(--bar);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 1.4rem, #000 calc(100% - 2.4rem), transparent);
+  animation: pk-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem);
+  }
+}
+html[data-calm] :is(.pk-words, .pk-room) {
+  animation: none;
+}
+.pk .pk-words .mv-panel {
+  position: static;
+  width: auto;
+  min-height: 100%;
+  gap: 1.15rem;
+  padding: 1.4rem var(--edge) 6.5rem;
+  overflow: visible;
+  background: none;
+  text-shadow: 0 1px 3px rgb(8 5 3 / 0.9);
+  animation: none;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.pk .pk-words h2 {
+  font-size: clamp(2.6rem, 14vw, 4.2rem);
+}
+.pk .pk-words .mv-lead {
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+.pk .pk-words .mv-steps,
+.pk .mv-panel > .mv-quiet {
+  display: none;
+}
+.pk .mv-facts {
+  gap: 0.9rem 1.8rem;
+}
+.pk .mv-stage {
+  width: 100%;
+}
+/* The guide stands in the lower corner, so the last lines can be scrolled clear of her. */
+.pk:has(.gd[data-open]) .pk-words .mv-panel {
+  padding-bottom: 22rem;
+}
+
+.pk-room {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 var(--bar);
+  display: grid;
+  gap: 0.7rem;
+  padding: 5rem var(--edge) 0.9rem;
+  background: linear-gradient(transparent, rgb(8 5 3 / 0.82) 5rem);
+  animation: pk-rise 520ms both;
+  pointer-events: none;
+}
+.pk-room :is(button, a) {
+  pointer-events: auto;
+}
+.pk-room h2 {
+  font-size: clamp(2.4rem, 12vw, 3.6rem);
+}
+.pk-room p {
+  max-width: 34rem;
+}
+.pk-room p:not(.mv-row) {
+  padding-right: 4.8rem;
+}
+/* Where one stands is told at the top, clear of the thumb. */
+.pk .pk-place {
+  inset: 0 0 auto;
+  gap: 0.45rem;
+  padding: 4.1rem var(--edge) 3.4rem;
+  background: linear-gradient(rgb(8 5 3 / 0.82) 60%, transparent);
+}
+.pk .pk-place h2 {
+  font-size: clamp(1.9rem, 9vw, 2.8rem);
+}
+.pk .pk-place p:not(.mv-row) {
+  padding-right: 0;
+}
+.pk .pk-place[data-short] {
+  padding-bottom: 2rem;
+  background: linear-gradient(rgb(8 5 3 / 0.7), transparent);
+}
+.pk-place[data-short] p {
+  display: none;
+}
+.pk .mv-stick {
+  z-index: 6;
+  bottom: calc(var(--bar) + 1.1rem);
+  left: 1.1rem;
+  width: 7.4rem;
+  height: 7.4rem;
+}
+.pk-hint-walk {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(var(--bar) + 9rem);
+  left: 1.1rem;
+  max-width: 15rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 4px #080503, 0 0 14px #080503;
+  pointer-events: none;
+}
+.pk-end {
+  bottom: 0;
+  padding-bottom: calc(1.6rem + env(safe-area-inset-bottom));
+}
+.pk .pk-title {
+  z-index: 3;
+  bottom: calc(1.8rem + env(safe-area-inset-bottom));
+}
+.pk .pk-title h1 {
+  font-size: clamp(4rem, 23vw, 7rem);
+}
+
+.pk-bar {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  display: flex;
+  height: var(--bar);
+  padding: 0 0.5rem env(safe-area-inset-bottom);
+  background: rgb(8 5 3 / 0.86);
+  border-top: 1px solid rgb(240 180 105 / 0.35);
+}
+.pk-bar button {
+  min-width: 3.4rem;
+  padding: 0 0.8rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.pk-bar .pk-next {
+  flex: 1;
+  min-width: 0;
+  margin: 0.4rem 0;
+  overflow: hidden;
+  background: #f6ead8;
+  color: #0b0704;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-next small {
+  margin-right: 0.35rem;
+  font-size: inherit;
+  font-weight: 400;
+}
+.pk-bar button:only-child {
+  flex: 1;
+}
+
+.pk .mv-top {
+  z-index: 7;
+}
+.pk #mv-menu[data-open] {
+  justify-content: stretch;
+  padding-inline: var(--edge);
+  background: rgb(8 5 3 / 0.97);
+}
+.pk #mv-menu nav button,
+.pk #mv-menu [role="group"] button {
+  padding-left: 0;
+}
+
+.pk-list {
+  position: absolute;
+  z-index: 4;
+  inset: 3.6rem 0 var(--bar);
+  padding: 0.6rem var(--edge) 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: rgb(8 5 3 / 0.82);
+}
+.pk-list label {
+  display: block;
+  font-weight: 600;
+}
+.pk-list input {
+  width: 100%;
+  min-height: 2.9rem;
+  margin: 0.3rem 0 0.6rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid rgb(246 234 216 / 0.55);
+  background: #0b0704;
+  font-size: 1rem;
+}
+.pk-list li button {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  width: 100%;
+  min-height: 3.6rem;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pk-list small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+/* The collision */
+.pk-alarm {
+  position: absolute;
+  z-index: 3;
+  inset: 3.6rem var(--edge) auto;
+  text-shadow: 0 0 14px #0b0704, 0 0 4px #0b0704;
+}
+.pk-alarm::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3.6rem calc(-1 * var(--edge)) -5rem;
+  background: linear-gradient(rgb(8 5 3 / 0.86) 65%, transparent);
+}
+.pk-alarm h2 {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2.8rem, 15vw, 4.6rem);
+  font-variant-numeric: tabular-nums;
+}
+.pk-tests {
+  position: absolute;
+  z-index: 3;
+  inset: auto var(--edge) calc(1.2rem + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+.pk-tests button {
+  min-height: 3.1rem;
+  padding: 0.3rem 0.8rem;
+  background: #fff1ea;
+  color: #2a0503;
+  font-weight: 700;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+.pk-tests button:active {
+  background: #35e59b;
+}
+.pk-tests button:disabled {
+  background: #1b7f55;
+  color: #fff;
+}
+.pk-tests .pk-let {
+  border: 1.5px solid #ff6a50;
+  background: rgb(11 7 4 / 0.7);
+  color: #f6ead8;
+}
+
+/* The battle, on its side */
+.pk-turn {
+  position: absolute;
+  z-index: 4;
+  inset: 3.4rem 0 0;
+  display: grid;
+  align-content: center;
+  gap: 1.1rem;
+  padding: 1rem var(--edge) 2rem;
+  background: rgb(8 5 3 / 0.72);
+}
+.pk-turn h2 {
+  font-size: clamp(2.6rem, 14vw, 4rem);
+}
+.pk-hint {
+  color: #dcc9ab;
+}
+.pk-phone {
+  width: 4.6rem;
+  height: 8.4rem;
+  margin: 0 0 1.4rem 2rem;
+  border: 4px solid #f0b469;
+  border-radius: 0.9rem;
+  background: linear-gradient(#f0b469 0 0) 50% 94% / 1.4rem 3px no-repeat;
+  animation: pk-turn 2.6s ease-in-out infinite;
+}
+@keyframes pk-turn {
+  0%,
+  25% {
+    rotate: 0deg;
+  }
+  60%,
+  100% {
+    rotate: -90deg;
+  }
+}
+html[data-calm] .pk-phone {
+  animation: none;
+  rotate: -90deg;
+}
+.pk-fight[hidden] {
+  display: none;
+}
+
+/* The guide keeps to the lower corner, within reach of the thumb and off the words. */
+.pk .gd:not(.gd-story) {
+  --size: 4.4rem;
+  top: auto;
+  right: 0.3rem;
+  bottom: calc(var(--bar) + 0.3rem);
+  align-items: flex-end;
+}
+.pk[data-scene="front"] .gd:not(.gd-story) {
+  bottom: 4.6rem;
+}
+.pk[data-words] .gd:not([data-open], .gd-story) {
+  --size: 3.7rem;
+}
+.pk .gd[data-open]:not(.gd-story) {
+  left: 0.7rem;
+}
+/* While someone can walk, she talks at the top: the thumb keeps its place. */
+.pk:has(.mv-stick) .gd[data-open]:not(.gd-story) {
+  top: 3.9rem;
+  bottom: auto;
+  align-items: flex-start;
+}
+.pk:has(.gd[data-open]) .pk-place {
+  visibility: hidden;
+}
+.pk .gd:not([data-open], .gd-story) .gd-her span {
+  display: none;
+}
+.pk .gd .gd-text {
+  max-height: 8.6rem;
+}
+@media (orientation: portrait) {
+  .pk .gd.gd-story {
+    top: auto;
+    bottom: 13.6rem;
+  }
+  .pk .gd.gd-story[data-spot="fusion"],
+  .pk[data-scene="held"] .gd.gd-story {
+    top: 4rem;
+    bottom: auto;
+  }
+}
+/* A small phone: all three ways in stay on the screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .pk .pk-title h1 {
+    font-size: 3.6rem;
+  }
+  .pk .pk-title :is(.mv-button, .mv-solid) {
+    padding-block: 0.45rem;
+  }
+}
+/* Held sideways, the words keep to a width that can be read. */
+@media (orientation: landscape) {
+  .pk .pk-words .mv-panel,
+  .pk-room {
+    padding-inline: max(var(--edge), env(safe-area-inset-left)) 7rem;
+  }
+  .pk .pk-words .mv-panel > * {
+    max-width: 42rem;
+  }
+  .pk #mv-menu nav {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .pk-alarm {
+    inset: 3rem 50% auto var(--edge);
+  }
+  .pk-tests {
+    left: 50%;
+  }
+  .pk .gd[data-open]:not(.gd-story) .gd-talk {
+    max-height: calc(100dvh - 4.4rem - var(--bar));
+    overflow-y: auto;
+  }
+}
+
+/* The fight is held like a game pad: dodge under the left thumb, the moves under the right one, and the view between them stays free. */
+.pk:has(.mv-bench) .mv-ends,
+.pk:has(.mv-bench) .gd .gd-her,
+.pk .mv-lord .mv-taunt {
+  display: none;
+}
+.pk:has(.mv-bench) .mv-top {
+  justify-content: flex-end;
+  padding-block: 0.5rem;
+  background: none;
+}
+.pk .mv-lord {
+  top: 0.7rem;
+  display: grid;
+  justify-items: center;
+  width: min(20rem, 40vw);
+}
+.pk .mv-lord .mv-life {
+  width: 100%;
+}
+.pk .mv-life {
+  height: 1rem;
+}
+.pk .mv-life span {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.pk .mv-act {
+  position: relative;
+  min-height: 0;
+  margin-top: 0.3rem;
+  padding: 0.15rem 0.7rem;
+  overflow: hidden;
+  background: rgb(11 7 4 / 0.7);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  isolation: isolate;
+}
+.pk .mv-act::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--hue);
+  transform: scaleX(var(--full));
+  transform-origin: left;
+  transition: transform 110ms linear;
+}
+.pk .mv-bench {
+  inset: 0;
+  display: block;
+  width: auto;
+  transform: none;
+  pointer-events: none;
+}
+.pk .mv-told {
+  position: absolute;
+  bottom: 2.4rem;
+  left: calc(50% - 2rem);
+  width: min(20rem, 100vw - 25rem);
+  min-height: 0;
+  transform: translateX(-50%);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.pk .mv-you {
+  position: absolute;
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  left: max(1.2rem, env(safe-area-inset-left));
+}
+.pk .mv-you .mv-life {
+  position: fixed;
+  bottom: 1rem;
+  left: calc(50% - 2rem);
+  width: min(17rem, 100vw - 26rem);
+  translate: -50%;
+}
+.pk .mv-moves {
+  position: absolute;
+  right: max(0.9rem, env(safe-area-inset-right));
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, 3.75rem);
+  gap: 0.5rem;
+}
+/* The rows lean the way a thumb swings. */
+.pk .mv-moves .mv-move:nth-child(n + 4) {
+  translate: -1.1rem;
+}
+.pk .mv-move {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  min-height: 0;
+  padding: 0;
+  border-width: 2px;
+  border-radius: 50%;
+  background: rgb(11 7 4 / 0.5);
+  text-align: center;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  pointer-events: auto;
+}
+.pk .mv-move::before {
+  background: rgb(11 7 4 / 0.8);
+  transition: transform 110ms linear;
+}
+.pk .mv-moves .mv-move > :is(b, small) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pk .mv-moves .mv-move::after {
+  content: attr(data-short) "\A" attr(data-does);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: pre;
+}
+.pk .mv-moves .mv-move[aria-disabled]::after {
+  opacity: 0.35;
+}
+.pk .mv-wait {
+  font-size: 1.5rem;
+}
+.pk .mv-dodge {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+.pk .mv-dodge b {
+  font-size: 1rem;
+}
+.pk .mv-dodge + .mv-dodge {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+.pk:has(.mv-bench) .gd.gd-story {
+  top: 0.7rem;
+  right: auto;
+  bottom: auto;
+  left: max(0.9rem, env(safe-area-inset-left));
+}
+.pk:has(.mv-bench) .gd.gd-story .gd-tale {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  width: 11rem;
+  font-size: 0.8125rem;
+}
+.pk:has(.mv-bench) .gd.gd-story .gd-tale p {
+  padding: 0.35rem 0.6rem;
+  background: rgb(22 13 7 / 0.7);
+}
+.pk:has(.mv-bench) .gd.gd-story .gd-tale button {
+  position: static;
+  padding: 0 0.2rem;
+}
+/* Before and after the fight she stands under the menu, so that she covers none of the words. */
+@media (orientation: landscape) {
+  .pk:has(.mv-battle .mv-solid) .gd.gd-story {
+    --size: 3.6rem;
+    top: 4rem;
+    right: max(0.9rem, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .pk:has(.mv-battle .mv-solid) .gd.gd-story .gd-tale {
+    flex: none;
+    width: 17rem;
+    font-size: 0.8125rem;
+  }
+}
+/* The words before and after the fight stay readable on the villain. */
+.pk-fight > .mv-battle {
+  z-index: 1;
+}
+.pk-fight:has(> .mv-battle .mv-solid)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 5%, rgb(8 5 3 / 0.82) 55%);
+}

@@ -17,7 +17,7 @@ function plots(total: number) {
 const drop = (x: number, z: number) => -(x * x + z * z) * 0.0003;
 
 /** One ground stitched out of pieces of every project, and the ruler who did it. */
-export function createArena(small: boolean) {
+export function createArena(small: boolean, lite = false) {
   const group = new THREE.Group();
   const uniforms = {
     ...NOISE_UNIFORMS,
@@ -45,7 +45,7 @@ export function createArena(small: boolean) {
       void main() {
         float far = distance(spot, cameraPosition);
         float top = step(0.5, n.y);
-        float grain = noise(spot * 0.55) * 0.6 + noise(spot * 2.3) * 0.4;
+        float grain = ${lite ? "noise(spot * 0.8)" : "noise(spot * 0.55) * 0.6 + noise(spot * 2.3) * 0.4"};
         vec3 base = mix(a, b, smoothstep(0.3, 0.8, grain) * top);
         // Under him the worlds have lost most of their colour.
         base = mix(vec3(dot(base, vec3(0.33))), base, 0.4 + 0.6 * freed) * mix(0.6, 1.0, freed);
@@ -55,11 +55,13 @@ export function createArena(small: boolean) {
         float pulse = 0.6 + 0.4 * sin(time * 1.3 + spot.x * 0.12 + spot.z * 0.09);
         vec3 burn = mix(vec3(1.0, 0.1, 0.04), c, freed);
         lit += burn * edge.x * (1.0 - top) * smoothstep(-0.16, 0.0, down) * 2.6 * pulse;
-        lit += c * smoothstep(0.72, 0.8, noise(spot * 1.1 + 7.0)) * top * 0.35;
+        ${lite ? "" : "lit += c * smoothstep(0.72, 0.8, noise(spot * 1.1 + 7.0)) * top * 0.35;"}
         gl_FragColor = vec4(mix(lit, mix(haze, vec3(0.12, 0.14, 0.3), freed), 1.0 - exp(-far * 0.0034)), 1.0);
       }`,
   });
   const tile = new THREE.CylinderGeometry(1, 0.96, 1, 6).translate(0, -0.5, 0);
+  // The six corners at the end of the list are the undersides, which nobody sees.
+  if (lite) tile.setIndex([...tile.getIndex()!.array].slice(0, -18));
   const spire = new THREE.CylinderGeometry(0.12, 1, 1, 5).translate(0, 0.5, 0);
   let made: THREE.InstancedMesh[] = [];
   let places: { id: string; at: THREE.Vector3 }[] = [];
@@ -75,7 +77,7 @@ export function createArena(small: boolean) {
       m.geometry.dispose();
     }
     const centres = plots(worlds.length);
-    const size = small ? 4.4 : 3.2;
+    const size = lite ? 5.2 : small ? 4.4 : 3.2;
     const spots: { x: number; z: number; own: number; border: number }[] = [];
     for (let row = -4; row * size * 1.5 < 210; row++)
       for (let col = -Math.ceil(130 / size / 1.732); col * size * 1.732 < 130; col++) {
@@ -129,7 +131,7 @@ export function createArena(small: boolean) {
   const boss = new THREE.Group();
   boss.position.set(0, -30, -150);
   group.add(boss);
-  const lord = createLord(small);
+  const lord = createLord(small, lite);
   lord.uniforms.haze = uniforms.haze;
   lord.group.position.y = 45;
   lord.group.scale.setScalar(15);

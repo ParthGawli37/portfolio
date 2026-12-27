@@ -58,9 +58,9 @@ const cove = (half: number, high: number, z: number) => {
  * Everything indoors: a vault door, the facility behind it (see plan.ts), and on its top floor
  * the control room, whose round window looks out on the tree. It is built along -z, from the door at 0.
  */
-export function createHall(renderer: THREE.WebGLRenderer, small: boolean) {
+export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite = false) {
   const group = new THREE.Group();
-  const bronze = createBronze(renderer, small);
+  const bronze = createBronze(renderer, small, lite);
   const { joiner } = bronze;
   const time = { value: 0 };
   const room = bronze.shared.room;
@@ -245,6 +245,7 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean) {
     rooms.find((r) => r.id === "atrium")!.group.children.at(-1)!.position.z = -ATRIUM.z;
     slab(new THREE.PlaneGeometry(ROOM.half * 2, ROOM.deep).translate(0, long + ROOM.deep / 2, 0), 0, top);
     const reflect = (g: THREE.BufferGeometry, y: number, seen: RoomId[]) => {
+      if (lite) return g.dispose();
       const mirror = new Reflector(g, {
         textureWidth: 640,
         textureHeight: 360,
@@ -305,7 +306,7 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean) {
     );
 
     lamp.target.position.set(0, 0, 0);
-    group.add(lamp, lamp.target);
+    if (!lite) group.add(lamp, lamp.target);
     lit = null;
 
     const at = (x: number, y: number, z: number) => new V(x, y, z).add(origin);

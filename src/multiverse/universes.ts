@@ -1,5 +1,5 @@
-import { Color } from "three";
 import type { Repo } from "../hooks/useGithubRepos";
+import { turnHue } from "../lib/hue";
 import type { PortfolioData, Project } from "../types/portfolio";
 
 /** How the land lies. The numbers are read by the baking shader. */
@@ -100,7 +100,7 @@ export const RIFTS = 5;
 function climateOf(place: number, seed: number): Climate {
   const climate = CLIMATES[place % CLIMATES.length];
   const round = Math.floor(place / CLIMATES.length);
-  const turn = (hex: string, by: number) => `#${new Color(hex).offsetHSL(by + (seed - 0.5) * 0.03, 0, 0).getHexString()}`;
+  const turn = (hex: string, by: number) => turnHue(hex, by + (seed - 0.5) * 0.03);
   return {
     ...climate,
     sea: [turn(climate.sea[0], round * 0.05), turn(climate.sea[1], round * 0.05)],
