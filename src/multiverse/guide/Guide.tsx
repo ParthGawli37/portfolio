@@ -25,6 +25,8 @@ interface Props {
   calm: boolean;
   /** Where the visitor is now: "front" is the simple page, "roof" the entrance, "map:..." a room or a project. The rest is play. */
   spot: string;
+  /** That room or project in words, or null if there is nothing to tell about it. */
+  place: string | null;
   /** Takes the visitor somewhere: a page, "world:<id>", "project:<id>", "resume", "simple", "collision" or "battle". */
   onGo: (where: string) => void;
   /** What is taken there, in words, or null if there is no such place. */
@@ -39,18 +41,38 @@ interface Offer {
   go?: string;
 }
 
-/** The two tours. They are no topics of their own, so the questions about a tour lead to a choice between them. */
+/** The tours. They are no topics of their own, so the questions about a tour lead to a choice between them. */
 const SHORT = "tour-short";
 const LONG = "tour-long";
+const EARTHS = "tour-earths";
+/** The visitor would rather walk alone. */
+const ALONE = "alone";
+const TOURS: Offer[] = [
+  { text: "Quick tour, 1 minute", ask: SHORT },
+  { text: "Full tour, 10 minutes", ask: LONG },
+  { text: "Every project, 6 minutes", ask: EARTHS },
+];
 const FIRST: Offer[] = [
-  { text: "Short tour, 1 minute", ask: SHORT },
-  { text: "Long tour, 4 minutes", ask: LONG },
+  ...TOURS.slice(0, 2),
   { text: "Show me the best projects", ask: "projects" },
   { text: "Is Parth open to work?", ask: "hire" },
 ];
-const MORE: Offer[] = [...FIRST.slice(2), { text: "Who is Parth?", ask: "who" }, { text: "What are Parth's skills?", ask: "skills" }, { text: "What is this place?", ask: "site" }, { text: "What is new on GitHub?", ask: "newest" }, { text: "How can I reach Parth?", ask: "contact" }, { text: "How do I win the battle?", ask: "boss" }, ...FIRST.slice(0, 2)];
+const MORE: Offer[] = [...FIRST.slice(2), { text: "Who is Parth?", ask: "who" }, { text: "What are Parth's skills?", ask: "skills" }, { text: "What is this place?", ask: "site" }, { text: "What is new on GitHub?", ask: "newest" }, { text: "How can I reach Parth?", ask: "contact" }, { text: "How do I win the battle?", ask: "boss" }, ...TOURS];
 /** What she says on the short tour, and where. */
 const TOUR = ["who", "skills", "projects", "orangehrm", "district", "amazon"];
+/** One stop of a tour: a room or a project, and what she says there. */
+interface Stop {
+  id: string;
+  clip: string;
+  go: string;
+  say: string;
+  head?: string;
+}
+/** "Explain this", said about the place the visitor is at. */
+const THIS = /\b(this|here|that)\b.{0,12}\b(project|repo|repository|earth|planet|world|star|tree|room|place|floor|desk|exhibit|display|one)\b|\b(explain|describe|about|whats|what's|what is) (this|it|that|here)\W*$|\bwhere am i\b|\bwhat am i (looking|seeing)\b/i;
+const EVERY = /\b(all|every|each)\b.{0,20}\b(projects?|repos?|repositor(y|ies)|earths?|planets?|worlds?|stars?)\b/i;
+/** Topics that step back when the question names a project: its own words say more. */
+const VAGUE = ["projects", "ai", "newest", "python", "api", "orangehrm", "district", "amazon", "docintel", "sentinel"];
 const LENGTHY = /\b(long|longer|full|complete|entire|whole|detailed|every|everything)\b/i;
 const BRIEF = /\b(short|shorter|quick|brief|highlights|(one|1|a) minute|short on time)\b/i;
 const VOICE = "guide:voice";
@@ -75,7 +97,7 @@ function listenerOf(): (new () => Listener) | null {
   return from.SpeechRecognition ?? from.webkitSpeechRecognition ?? null;
 }
 
-export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeOf, onTalk, narrator }: Props) {
+export default function Guide({ hidden, worlds, newest, calm, spot, place, onGo, placeOf, onTalk, narrator }: Props) {
   const [open, setOpen] = useState(false);
   const [voice, setVoice] = useState(() => {
     try {
@@ -85,12 +107,16 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
     }
   });
   const [text, setText] = useState("");
+  /** The project the words are about. */
+  const [head, setHead] = useState("");
+  /** The last place she explained. */
+  const [told, setTold] = useState("");
   const [typed, setTyped] = useState("");
   const [offers, setOffers] = useState<Offer[]>([]);
   const [mood, setMood] = useState<Mood>("happy");
   const [pose, setPose] = useState<Pose>("rest");
   /** The stop of a tour she is at, counted from 1. */
-  const [stop, setStop] = useState<{ now: number; of: number } | null>(null);
+  const [stop, setStop] = useState<{ now: number; of: number; rooms: boolean } | null>(null);
   const touring = stop !== null;
   const [paused, setPaused] = useState(false);
   /** The line of the story she tells, while the visitor plays. */
@@ -107,6 +133,9 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
   const trip = useRef(0);
   /** Where the visitor was when the tour was paused, or null while it goes on. */
   const held = useRef<string | null>(null);
+  /** The tour goes on from this stop instead of the next one. */
+  const jump = useRef<number | null>(null);
+  const greeted = useRef(false);
   /** Where the tour stands. */
   const stand = useRef<string | null>(null);
   const asked = useRef(new Set<string>());
@@ -133,9 +162,10 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
     return mine === turn.current;
   };
   /** Shows the words and speaks them. True if nothing came in between. */
-  const say = async (clip: string, words: string, how: Mood, soft = false) => {
+  const say = async (clip: string, words: string, how: Mood, { soft = false, about = "" } = {}) => {
     const mine = ++turn.current;
     setText(words);
+    setHead(about);
     setMood(how);
     speech.current?.stop();
     const started = Date.now();
@@ -190,39 +220,73 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
     setMood("happy");
   };
 
+  /** What she can tell about a project. One that has no text of its own yet has its description on GitHub. */
+  const worldStop = (w: Universe): Stop => {
+    const { worlds: words, lines } = mind.current!;
+    const known = words[w.id];
+    return { id: w.id, clip: known ? `world-${w.id}` : "line-found", go: `world:${w.id}`, head: w.name, say: known ?? `${lines.found}${w.about ? ` ${w.about}.` : ""}`.replace(/\.\.$/, ".") };
+  };
+  /** All she can tell about the place the visitor is at. */
+  const stopsAt = (at: string): Stop[] => {
+    const id = at.replace(/^map:/, "");
+    const w = latest.current.worlds.find((x) => x.id === id);
+    if (w) return [worldStop(w)];
+    const page = id ? id.slice(1) : "projects";
+    return mind.current!.long.filter((s) => s.go === page).map((s) => ({ ...s, clip: `long-${s.id}` }));
+  };
+  const explain = async () => {
+    const at = latest.current.spot;
+    const stops = stopsAt(at);
+    if (!stops.length) return;
+    endTour();
+    setTold(at);
+    setOffers(next());
+    setPose("point");
+    for (const { clip, say: words, head } of stops) if (!(await say(clip, words, "calm", { about: head })) || !(await pass(400))) return;
+    void rest(true);
+  };
+
   const tour = async (kind: string) => {
     const { topics, lines, long } = mind.current!;
     endTour();
     const mine = trip.current;
-    const lengthy = kind === LONG;
     const onPage = () => latest.current.spot === "front";
-    const stops = lengthy ? long.filter((s) => !(s.only && onPage())).map((s) => ({ ...s, clip: `long-${s.id}` })) : topics.filter((t) => TOUR.includes(t.id)).sort((a, b) => TOUR.indexOf(a.id) - TOUR.indexOf(b.id)).map((t) => ({ ...t, clip: t.id }));
+    const earths = kind === SHORT ? [] : latest.current.worlds.map(worldStop);
+    const rooms = kind !== LONG ? [] : long.filter((s) => !(s.only && onPage())).map((s) => ({ ...s, clip: `long-${s.id}` }));
+    const stops: Stop[] = kind === SHORT ? TOUR.map((id) => topics.find((t) => t.id === id)!).map((t) => ({ id: t.id, clip: t.id, go: t.go!, say: t.say })) : [...rooms.slice(0, -1), ...earths, ...rooms.slice(-1)];
+    const line = kind === SHORT ? "tour" : kind === LONG ? "long" : "earths";
+    jump.current = null;
     asked.current.add(kind);
-    setStop({ now: 0, of: stops.length });
+    setStop({ now: 0, of: stops.length, rooms: false });
     setOffers([]);
     setPose("wave");
     speech.current?.fetch(stops[0].clip);
-    await say(lengthy ? "line-long" : "line-tour", lengthy ? lines.long : lines.tour, "happy");
-    for (const [i, { id, clip, go, say: words }] of stops.entries()) {
+    await say(`line-${line}`, lines[line], "happy");
+    for (let i = 0; i < stops.length; i++) {
       if (mine !== trip.current) return;
+      i = jump.current ?? i;
+      jump.current = null;
+      const { id, clip, go, say: words, head } = stops[i];
       if (topics.some((t) => t.id === id)) asked.current.add(id);
-      setStop({ now: i + 1, of: stops.length });
+      setStop({ now: i + 1, of: stops.length, rooms: i < rooms.length - 1 });
       setPose("point");
       // Two stops may share a room.
-      if (go !== stops[i - 1]?.go) latest.current.onGo((stand.current = go!));
+      if (go !== stops[i - 1]?.go) latest.current.onGo((stand.current = go));
+      setTold(go.startsWith("world:") ? go.replace("world", "map") : `map:${go === "projects" ? "" : `@${go}`}`);
       if (stops[i + 1]) speech.current?.fetch(stops[i + 1].clip);
-      if (await say(clip, words, "calm")) await pass(700);
+      if (await say(clip, words, "calm", { about: head })) await pass(700);
     }
     if (mine !== trip.current) return;
-    if (!lengthy) latest.current.onGo("contact");
+    if (kind !== LONG) latest.current.onGo("contact");
     setPose("wave");
     endTour();
-    const end = !lengthy ? "end" : onPage() ? "plain" : "played";
-    const after = !lengthy ? [...(asked.current.has(LONG) ? [] : [FIRST[1]]), ...next().slice(0, 2)] : (onPage() ? ["home"] : ["collision", "battle", "resume"]).map((go) => ({ text: latest.current.placeOf(go), go })).filter((o): o is Offer & { go: string } => !!o.text);
+    const end = kind !== LONG ? "end" : onPage() ? "plain" : "played";
+    const after = kind !== LONG ? [...(asked.current.has(LONG) ? [] : [TOURS[1]]), ...next().slice(0, 2)] : (onPage() ? ["home"] : ["collision", "battle", "resume"]).map((go) => ({ text: latest.current.placeOf(go), go })).filter((o): o is Offer & { go: string } => !!o.text);
     setOffers(after.length ? after : next());
     void rest(await say(`line-${end}`, lines[end], "happy"));
   };
-  const skip = () => {
+  const skip = (to: number | null = null) => {
+    jump.current = to;
     resume();
     turn.current++;
     speech.current?.stop();
@@ -254,7 +318,7 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
     queued.current = null;
     setTelling(id);
     setPose("rest");
-    if (!(await say(`story-${id}`, line.say, line.mood as Mood, true)) || !(await pass(500))) return;
+    if (!(await say(`story-${id}`, line.say, line.mood as Mood, { soft: true })) || !(await pass(500))) return;
     talking.current = false;
     const then = queued.current as { id: string; at: number } | null;
     if (then && Date.now() - then.at < STALE) return void tell(then.id);
@@ -282,15 +346,17 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
   });
 
   const answer = async (id: string, question = "") => {
-    if (id === SHORT || id === LONG) return tour(id);
+    if (id === ALONE) return hide();
+    if (id === SHORT || id === LONG || id === EARTHS) return tour(id);
     const topic = mind.current!.topics.find((t) => t.id === id)!;
     asked.current.add(id);
     if (topic.go === "tour") {
+      if (EVERY.test(question)) return tour(EARTHS);
       if (LENGTHY.test(question)) return tour(LONG);
       if (BRIEF.test(question)) return tour(SHORT);
       endTour();
       setPose("wave");
-      setOffers(FIRST.slice(0, 2));
+      setOffers(TOURS);
       return void rest(await say(id, topic.say, topic.mood as Mood));
     }
     endTour();
@@ -308,17 +374,22 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
   const ask = async (question: string) => {
     if (!question.trim() || !mind.current) return;
     const { understand, named, lines, topics } = mind.current;
+    if (place && THIS.test(question)) return explain();
     const [best, ...others] = understand(question);
     const project = named(question, latest.current.worlds);
-    if (best.id && best.sure > 0.4 && !(project && ["projects", "ai", "newest"].includes(best.id))) return answer(best.id, question);
+    if (best.id && best.sure > 0.4 && !(project && VAGUE.includes(best.id)) && !(EVERY.test(question) && best.id === "projects")) return answer(best.id, question);
     endTour();
     if (project) {
-      const where = `world:${project.id}`;
-      latest.current.onGo(where);
-      setOffers(next());
+      const { clip, go, say: words, head } = worldStop(project);
+      const there = latest.current.spot === `map:${project.id}`;
+      const taken = !there && TAKE.test(question);
+      if (taken) latest.current.onGo(go);
+      if (there || taken) setTold(`map:${project.id}`);
+      setOffers([...(there || taken ? [] : [{ text: latest.current.placeOf(go)!, go }]), ...next()]);
       setPose("point");
-      return void rest(await say("line-found", `${project.name}: ${project.about ?? "a public project"}${project.language ? ` (${project.language})` : ""}. ${lines.found.split(". ")[1]}`, "happy"));
+      return void rest(await say(clip, words, "happy", { about: head }));
     }
+    if (EVERY.test(question)) return tour(EARTHS);
     setPose("rest");
     if (!best.id && best.sure > 0.55) {
       setOffers(next());
@@ -328,26 +399,68 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
     void rest(await say("line-unsure", lines.unsure, "think"));
   };
 
-  const show = async () => {
+  /** Opens her. She says hello, asks at the entrance which tour it shall be, or explains the place. */
+  const show = async (why: "called" | "entrance" | "place" = "called") => {
     setOpen(true);
     speech.current ??= createSpeech();
-    if (voice) speech.current.wake();
+    if (latest.current.voice) speech.current.wake();
     const first = !met.current;
     met.current = true;
-    if (first) setText("One moment.");
+    if (first || !mind.current) setText("One moment.");
     mind.current ??= await fetchMind().catch(() => null);
-    if (matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
+    // The keys that walk would write into the field, so it is only made ready for those who came to ask.
+    if (why === "called" && matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
     if (!mind.current) return setText("I could not load my answers. Please check your connection and open me again.");
+    if (why === "place") return explain();
+    if (why === "entrance") {
+      setOffers([...TOURS.slice(0, 2), { text: "I will look around", ask: ALONE }]);
+      setPose("wave");
+      return void rest(await say("line-greet", mind.current.lines.greet, "happy"));
+    }
     if (!first) return;
     setOffers(FIRST);
     setPose("wave");
     void rest(await say("line-welcome", mind.current.lines.welcome, "happy"));
   };
+  // Browsers let a page speak only after a tap, so her voice is made ready with the one that opens the door.
+  useEffect(() => {
+    if (spot !== "roof") return;
+    void fetchMind().catch(() => null);
+    const ready = () => {
+      speech.current ??= createSpeech();
+      if (latest.current.voice) speech.current.wake();
+    };
+    window.addEventListener("click", ready);
+    return () => window.removeEventListener("click", ready);
+  }, [spot]);
+  // At the beginning she comes by herself and asks which tour it shall be.
+  useEffect(() => {
+    if (greeted.current || hidden || touring || !place) return;
+    const soon = setTimeout(() => {
+      greeted.current = true;
+      void show("entrance");
+    }, 3200);
+    return () => clearTimeout(soon);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot, place, hidden, touring]);
   const hide = () => {
     quiet();
     listener.current?.abort();
     setOpen(false);
   };
+  // Whoever walks on without an answer has chosen to look around.
+  const asking = useRef("");
+  useEffect(() => {
+    if (asking.current && asking.current !== spot && !touring) hide();
+    asking.current = open && offers.at(-1)?.ask === ALONE ? spot : "";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot, open, offers, touring]);
+  useEffect(() => {
+    const elsewhere = (e: MouseEvent) => asking.current && e.target instanceof Element && !e.target.closest(".gd") && hide();
+    window.addEventListener("click", elsewhere);
+    return () => window.removeEventListener("click", elsewhere);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void ask(typed);
@@ -393,21 +506,25 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
         </div>
       </aside>
     );
+  const fresh = place && told !== spot && !touring ? place : null;
+  const label = fresh ? `Explain ${fresh}` : "Ask me";
   return (
     <aside className="gd" hidden={hidden} data-ui data-open={open || undefined} aria-label="Guide" onKeyDown={(e) => e.key === "Escape" && open && (e.stopPropagation(), hide())}>
-      <button className="gd-her" aria-expanded={open} aria-label={open ? "Close the guide" : "Talk to the guide"} onClick={() => (open ? hide() : void show())}>
+      <button className="gd-her" aria-expanded={open} aria-label={open ? "Close the guide" : `${label}: talk to the guide`} onClick={() => (open ? hide() : void show(fresh ? "place" : "called"))}>
         <Mascot pose={pose} mood={typed ? "listen" : mood} level={level} calm={calm} />
-        {!open && <span>Ask me</span>}
+        {!open && <span>{label}</span>}
       </button>
       {open && (
         <section className="gd-talk">
           <p className="gd-text" aria-live="polite">
+            {head && <b>{head}</b>}
             {text}
           </p>
           {touring ? (
             <p className="gd-offers">
               <button onClick={pause}>{paused ? "Continue" : "Pause"}</button>
-              <button onClick={skip}>Skip</button>
+              <button onClick={() => skip()}>Skip</button>
+              {stop.rooms && <button onClick={() => skip(stop.of - 1 - worlds.length)}>On to the projects</button>}
               <button onClick={() => (quiet(), setMood("happy"), setOffers(next()))}>Stop the tour</button>
               {stop.now > 0 && (
                 <span>
@@ -416,8 +533,9 @@ export default function Guide({ hidden, worlds, newest, calm, spot, onGo, placeO
               )}
             </p>
           ) : (
-            offers.length > 0 && (
+            (offers.length > 0 || fresh) && (
               <p className="gd-offers">
+                {fresh && offers.at(-1)?.ask !== ALONE && <button onClick={() => void explain()}>{label}</button>}
                 {offers.map((o) => (
                   <button key={o.text} data-go={o.go ? "" : undefined} onClick={() => (o.go ? (onGo(o.go), setOffers(next())) : void answer(o.ask!))}>
                     {o.text}

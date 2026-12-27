@@ -9,9 +9,10 @@ import Orb from "./Orb";
 import Page from "./Page";
 import Resume from "./Resume";
 import Simple from "./Simple";
+import Stick from "./Stick";
 import WorldPanel from "./WorldPanel";
 import { papersOf } from "./props";
-import { DISPLAYS, ROOMS, marksOf, pagesOf, readingsOf, type PageId } from "./pages";
+import { ASIDE, DISPLAYS, FLOOR_OF, ROOMS, marksOf, pagesOf, readingsOf, type PageId } from "./pages";
 import { useScrollSteps } from "./useScrollSteps";
 import { RIFTS, STAGES, allUniverses, day, daysOf, doomedPair, growthAt, stageOf } from "./universes";
 import type { World } from "./world";
@@ -25,6 +26,13 @@ const FUSION_LINES = [
   () => "Universe hits universe.",
   () => "What is left becomes one battle world. And someone rules it.",
 ];
+/** What is said in a room that is not a page of its own. */
+const ROOM_LINES: Partial<Record<PageId, string>> = {
+  lobby: "You are in.",
+  atrium: "Every room off these balconies holds a part of my story. The control room is at the top, by the stairs or the lift.",
+  cafe: "Nothing to read here. Have a look out of the window.",
+};
+const SOUND = "sound";
 const SEEN = "universes-seen";
 const CHANGED = "universes-changed";
 
@@ -53,11 +61,11 @@ export default function Multiverse() {
   const count = worlds.length;
   const pages = useMemo(() => pagesOf(data), [data]);
   const marks = useMemo(() => marksOf(data), [data]);
-  /** What scrolling passes, in order: the pages, with every project from the oldest to the newest after the whole tree. LinkedIn is off the path: a visitor goes there by choosing it. */
+  /** What scrolling passes, in order: the pages, with every project from the oldest to the newest after the whole tree. LinkedIn and the cafe are off the path: a visitor goes there by choosing it. */
   const stops = useMemo(
     () =>
       pages
-        .filter((p) => p.id !== "linkedin")
+        .filter((p) => !ASIDE.includes(p.id))
         .flatMap((p) => (p.id === "projects" ? [{ id: "projects", name: "Projects", dot: null }, ...worlds.map((w) => ({ id: w.id, name: w.name, dot: w.colors[3] }))] : [{ id: p.id === "home" ? "home" : `@${p.id}`, name: p.name, dot: null }])),
     [pages, worlds],
   );
@@ -78,6 +86,14 @@ export default function Multiverse() {
   const [scene, setScene] = useState<Scene>("front");
   const [at, setAt] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
+  const switchSound = (on: boolean) => {
+    setSound(on);
+    try {
+      localStorage.setItem(SOUND, on ? "on" : "off");
+    } catch {
+      /* private windows may refuse */
+    }
+  };
   const [listing, setListing] = useState(false);
   /** On a narrow screen the menu opens over the scene. */
   const [menu, setMenu] = useState(false);
@@ -89,6 +105,8 @@ export default function Multiverse() {
   const [passed, setPassed] = useState<number[]>([]);
   /** Counts the fights, so that each starts afresh. */
   const [round, setRound] = useState(0);
+  /** On foot in a room, but not in front of what it shows. */
+  const [away, setAway] = useState(false);
   const fightClock = useRef<((seconds: number) => void) | null>(null);
   /** The guide tells what happens in the collision and in the battle. True if she takes the line. */
   const narrator = useRef<Narrate | null>(null);
@@ -130,6 +148,11 @@ export default function Multiverse() {
           riftLabel: (i) => riftLabels.current[i] ?? null,
           onPick: (id) => visit(id),
           onDesk: (id) => visitPage(id),
+          onRoom: (id, near) => {
+            setWalked(0.1);
+            setAt(`@${id}`);
+            setAway(!near);
+          },
           onClock: (seconds) => {
             setClock(seconds);
             if (seconds === 10) narrator.current?.("ten");
@@ -183,6 +206,13 @@ export default function Multiverse() {
   useEffect(() => void ((scene === "smash" || scene === "fusion" || scene === "held") && narrator.current?.(scene)), [scene]);
   useEffect(() => world.current?.setCalm(calm), [calm]);
   useEffect(() => world.current?.setSound(sound), [sound]);
+  // Some browsers let a page be heard only from within a tap, and the first one came before the sound was built.
+  useEffect(() => {
+    if (scene !== "roof" || !sound) return;
+    const ready = () => world.current?.setSound(true);
+    window.addEventListener("click", ready);
+    return () => window.removeEventListener("click", ready);
+  }, [scene, sound]);
   useEffect(() => {
     world.current?.setUniverses(worlds);
     if (doom) world.current?.setPair(worlds[doom.pair[0]], worlds[doom.pair[1]]);
@@ -201,6 +231,12 @@ export default function Multiverse() {
     setMenu(false);
   }, []);
   const roof = useCallback(() => {
+    // Whoever goes in hears the place, unless they once switched the sound off.
+    try {
+      setSound(localStorage.getItem(SOUND) !== "off");
+    } catch {
+      setSound(true);
+    }
     setEntered(true);
     setScene("roof");
     setAt(null);
@@ -223,6 +259,7 @@ export default function Multiverse() {
     setWalked(latest.current.scene === "roof" ? 2.8 : 1.2);
     setScene("map");
     setAt(`@${id}`);
+    setAway(false);
     setListing(false);
     world.current?.visitPlace(id);
   }, []);
@@ -290,13 +327,13 @@ export default function Multiverse() {
   );
   const open = useCallback((id: PageId) => go(id === "home" || id === "projects" ? id : `@${id}`), [go]);
   const stand = scene === "roof" ? 0 : stops.findIndex((s) => s.id === (at ?? "projects"));
-  /** One stop along the journey. LinkedIn is not on it, so from there every way leads back into the control room. */
+  /** One stop along the journey. From a place beside it every way leads back to it. */
   const step = useCallback(
     (by: number) => {
-      const next = stand < 0 ? "@control" : stops[stand + by]?.id;
+      const next = stand < 0 ? (at === "@cafe" ? "@atrium" : "@control") : stops[stand + by]?.id;
       if (next) go(next);
     },
-    [stand, stops, go],
+    [stand, stops, at, go],
   );
   const stopAt = (i: number) => (stops[i] ? { name: stops[i].name, go: () => go(stops[i].id) } : null);
   useEffect(() => {
@@ -393,7 +430,7 @@ export default function Multiverse() {
               Battle
             </button>
             {!flat && (
-              <button aria-pressed={sound} onClick={() => setSound(!sound)}>
+              <button aria-pressed={sound} onClick={() => switchSound(!sound)}>
                 {sound ? "Sound on" : "Sound off"}
               </button>
             )}
@@ -533,23 +570,39 @@ export default function Multiverse() {
         </nav>
       )}
 
-      {scene === "map" && page && !ROOMS.includes(page.id) && <Page id={page.id} name={page.name} data={data} before={stand < 0 ? null : stopAt(stand - 1)} after={stand < 0 ? null : stopAt(stand + 1)} onGo={open} onResume={resume} wait={still ? 0 : walked} />}
-      {scene === "map" && page?.id === "lobby" && (
-        <section className="mv-bar mv-control" data-ui aria-labelledby="mv-lobby">
+      {scene === "map" && page && !away && !ROOMS.includes(page.id) && <Page id={page.id} name={page.name} data={data} before={stand < 0 ? null : stopAt(stand - 1)} after={stand < 0 ? null : stopAt(stand + 1)} onGo={open} onResume={resume} wait={still ? 0 : walked} />}
+      {scene === "map" && page && page.id !== "control" && page.id !== "home" && (away || ROOMS.includes(page.id)) && (
+        <section className="mv-bar mv-control" data-ui aria-labelledby="mv-room">
           <div>
-            <h2 id="mv-lobby">You are in</h2>
-            <p>Follow the two stripes down the hallway. It ends at a window, and everything I have built is outside it.</p>
+            <h2 id="mv-room">{page.name}</h2>
+            <p>
+              Floor {FLOOR_OF[page.id]} of 3. {ROOMS.includes(page.id) ? ROOM_LINES[page.id] : "Walk up to the display to read about it, or just look around."}
+              {!flat && page.id === "lobby" && <> Drag to look around, and tap where you want to go<span className="mv-keys">, or use W, A, S and D, with Shift to run</span>.</>}
+            </p>
           </div>
           <span className="mv-row">
-            <button className="mv-button" onClick={map}>
-              Straight to the projects
-            </button>
+            {page.id === "lobby" && (
+              <button className="mv-button" onClick={map}>
+                Straight to the projects
+              </button>
+            )}
+            {page.id === "atrium" && (
+              <button className="mv-button" onClick={() => open("cafe")}>
+                Coffee first
+              </button>
+            )}
+            {!ROOMS.includes(page.id) && (
+              <button className="mv-button" onClick={() => open(page.id)}>
+                Read about it
+              </button>
+            )}
             <button className="mv-button mv-solid" onClick={() => step(1)}>
-              Walk on
+              {page.id === "cafe" ? "Back to the atrium" : `Go to ${stops[stand + 1]?.name ?? "the next stop"}`}
             </button>
           </span>
         </section>
       )}
+      {scene === "map" && page && page.id !== "home" && !flat && (away || ROOMS.includes(page.id)) && <Stick onMove={(x, y) => world.current?.setStick(x, y)} />}
       {scene === "map" && page?.id === "control" && (
         <section className="mv-bar mv-control" data-ui aria-labelledby="mv-control">
           <div>
@@ -561,7 +614,7 @@ export default function Multiverse() {
           </div>
           <span className="mv-row">
             <button className="mv-button" onClick={() => step(-1)}>
-              Back to the hallway
+              Back to the rooms
             </button>
             <button className="mv-button" onClick={() => open("linkedin")}>
               LinkedIn
@@ -661,6 +714,7 @@ export default function Multiverse() {
         worlds={worlds}
         newest={newest}
         calm={calm}
+        place={scene !== "map" || listing || when !== null ? null : here ? "this project" : !at ? "this tree" : page?.id === "home" ? null : page?.id === "linkedin" || page?.id === "contact" ? "this desk" : "this room"}
         spot={scene === "map" ? `map:${at ?? ""}` : scene}
         onGo={guided}
         placeOf={placeOf}

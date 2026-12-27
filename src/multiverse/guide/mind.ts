@@ -15,27 +15,31 @@ export interface Topic {
 }
 export const topics = answers.topics as Topic[];
 export const lines = answers.lines;
-/** The stops of the long tour. Some are only in the journey, not on the simple page. */
+/** What she tells about each room, in the order of the full tour. Some are only in the journey, not on the simple page. */
 export const long = answers.long as { id: string; go: string; only?: string; say: string }[];
+/** What she tells about each project, by the name of its repository. */
+export const worlds: Record<string, string | undefined> = answers.worlds;
+/** Other words that mean a project. */
+const names: Record<string, string | undefined> = answers.names;
 
 const { dims, hidden, grams, scales } = mind;
 const words = mind.words.split(" ");
 const small = new Set(mind.small.split(" "));
 const wordAt = new Map(words.map((w, i) => [w, i]));
 const gramAt = new Map(grams.map((g, i) => [g, i]));
-const names = mind.topics;
+const ids = mind.topics;
 
 const raw = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0)).buffer;
 let at = 0;
 const floats = (n: number) => new Float32Array(raw, (at += n * 4) - n * 4, n);
 const bytes = (n: number) => new Int8Array(raw, (at += n) - n, n);
 const bias = floats(hidden);
-const lean = floats(names.length);
+const lean = floats(ids.length);
 const rarity = floats(grams.length);
 const table = bytes(words.length * dims);
 const fromWords = bytes(dims * hidden);
 const fromGrams = bytes(grams.length * hidden);
-const toTopics = bytes(hidden * names.length);
+const toTopics = bytes(hidden * ids.length);
 
 /** Only what the question is about is kept: every "Parth", "he" or "she" means the same person. */
 export const plain = (question: string) =>
@@ -86,17 +90,23 @@ export function understand(question: string) {
     seen.forEach(([i], n) => (inner[h] += parts[n] * fromGrams[i * hidden + h] * scales[2]));
     inner[h] = Math.max(0, inner[h]);
   }
-  const score = names.map((_, t) => inner.reduce((sum, x, h) => sum + x * toTopics[h * names.length + t] * scales[3], lean[t]));
+  const score = ids.map((_, t) => inner.reduce((sum, x, h) => sum + x * toTopics[h * ids.length + t] * scales[3], lean[t]));
   const top = Math.max(...score);
   const all = score.reduce((sum, x) => sum + Math.exp(x - top), 0);
-  return names.map((id, t) => ({ id, sure: Math.exp(score[t] - top) / all })).sort((a, b) => b.sure - a.sure);
+  return ids.map((id, t) => ({ id, sure: Math.exp(score[t] - top) / all })).sort((a, b) => b.sure - a.sure);
 }
 
 /** Words that say what kind of thing a project is, not which one. */
 const COMMON = new Set("automation framework java python maven testng test tests game system live interaction portfolio platform sense pract programing chatbot dual apitest".split(" "));
-/** A project the question names, found by a word that no other project has. */
-export function named<W extends { name: string }>(question: string, projects: W[]): W | null {
+/** A project the question names: in full, by another name it has, or by a word that no other project has. */
+export function named<W extends { id: string; name: string }>(question: string, projects: W[]): W | null {
+  const flat = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const all = flat(question);
+  const full = projects.toReversed().filter((p) => flat(p.name).length > 8 && !COMMON.has(flat(p.name)) && !/^parthgawli/i.test(p.name) && all.includes(flat(p.name))).sort((a, b) => b.name.length - a.name.length)[0];
+  if (full) return full;
   const asked = new Set(plain(question).split(" "));
+  const other = projects.find((p) => names[p.id]?.split(" ").some((n) => asked.has(n)));
+  if (other) return other;
   const split = projects.map((p) => new Set(`${p.name} ${p.name.replace(/([a-z])([A-Z])/g, "$1 $2")}`.toLowerCase().split(/[^a-z0-9]+/)));
   const hits = projects.filter((_, i) => [...split[i]].some((w) => w.length > 3 && !COMMON.has(w) && asked.has(w) && split.filter((s) => s.has(w)).length === 1));
   return hits.length === 1 ? hits[0] : null;

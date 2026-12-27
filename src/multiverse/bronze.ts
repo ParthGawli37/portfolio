@@ -1,17 +1,29 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { createGlow } from "./glow";
 import { NOISE, NOISE_UNIFORMS } from "./noise";
+import { FLOOR } from "./plan";
 
 /** What a part is made of: how metallic, how rough. */
 export const METAL = [1, 0.36] as const;
 export const WORN = [0.9, 0.55] as const;
 export const PLASTER = [0, 0.86] as const;
 export const WOOD = [0, 0.48] as const;
-/** These three also have a pattern of their own. The shader knows them by the first number; none of them is metal. */
+/** The rest also have a pattern of their own. The shader knows them by the first number; none of them is metal. */
 export const MARBLE = [0.02, 0.16] as const;
 export const WALNUT = [0.05, 0.36] as const;
 export const TRAVERTINE = [0.08, 0.62] as const;
+/** Poured between boards, with the holes of the ties. */
+export const CONCRETE = [0.12, 0.74] as const;
+/** Woven, with a pattern of rounded shapes one inside the other. */
+export const CARPET = [0.15, 0.95] as const;
+/** Large tiles in two shades, like a chessboard. */
+export const CHECK = [0.18, 0.22] as const;
+/** Small glazed tiles with grout between them. */
+export const TILE = [0.21, 0.24] as const;
+/** Wood laid in short strips, each turned against the next. */
+export const PARQUET = [0.24, 0.3] as const;
 type Finish = readonly [number, number];
 
 /** Veins in marble, grain in walnut, layers and holes in travertine, each set in large panels. */
@@ -32,6 +44,49 @@ const PATTERNS = `
       diffuseColor.rgb *= (0.82 + 0.36 * layer) * (1.0 - holes * 0.4);
       vec2 slab = abs(fract(vec2(at.z / 2.5, at.y / 1.45 + 0.2)) - 0.5);
       diffuseColor.rgb *= 1.0 - 0.55 * max(smoothstep(0.494, 0.498, slab.x), smoothstep(0.49, 0.496, slab.y)) * step(at.y, 4.6);
+    }
+  } else if (made.x > 0.1 && made.x < 0.3) {
+    // Seen on the side it faces most
+    vec3 face = abs(normalize(cross(dFdx(at), dFdy(at))));
+    vec2 q = face.y > 0.6 ? at.xz : face.x > face.z ? at.zy : at.xy;
+    float near = smoothstep(26.0, 8.0, length(vViewPosition));
+    if (made.x < 0.135) {
+      float board = floor(q.y / 0.42);
+      diffuseColor.rgb *= 0.86 + 0.2 * hash(vec3(board, floor(q.x / 3.2), 3.0)) + 0.12 * noise(vec3(q.x * 1.2, q.y * 22.0, board));
+      diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(0.47, 0.495, abs(fract(q.y / 0.42) - 0.5)) * near;
+      vec2 tie = (fract(q / vec2(1.6, 1.28)) - 0.5) * vec2(1.6, 1.28);
+      diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.06, 0.04, length(tie)) * near;
+      diffuseColor.rgb *= 1.0 - 0.4 * smoothstep(0.55, 0.75, noise(vec3(q.x * 2.0, q.y * 0.22, 7.0)));
+    } else if (made.x < 0.165) {
+      vec2 g = q / 1.15;
+      g.x += 0.5 * mod(floor(g.y), 2.0);
+      vec2 f = abs(fract(g) - 0.5);
+      float shape = length(max(f - 0.2, 0.0)) + min(max(f.x, f.y) - 0.2, 0.0);
+      vec3 dark = diffuseColor.rgb * vec3(0.3, 0.22, 0.2);
+      vec3 pale = mix(diffuseColor.rgb, vec3(0.62, 0.42, 0.2), 0.55);
+      vec3 woven = shape > 0.2 ? dark : shape > 0.1 ? diffuseColor.rgb : shape > 0.02 ? dark : pale;
+      diffuseColor.rgb = mix(diffuseColor.rgb * 0.75, woven, 0.35 + 0.65 * near) * (0.8 + 0.4 * noise(vec3(q * 46.0, 1.0)) * near);
+    } else if (made.x < 0.195) {
+      vec2 g = q / 1.1;
+      float other = mod(floor(g.x) + floor(g.y), 2.0);
+      vec2 f = abs(fract(g) - 0.5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.032, 0.026), other) * (0.85 + 0.3 * noise(vec3(q * 3.0, 2.0)));
+      diffuseColor.rgb *= 1.0 - 0.5 * smoothstep(0.485, 0.495, max(f.x, f.y)) * near;
+    } else if (made.x < 0.225) {
+      vec2 g = q / vec2(0.34, 0.17);
+      g.x += 0.5 * mod(floor(g.y), 2.0);
+      vec2 f = abs(fract(g) - 0.5) * vec2(0.34, 0.17);
+      diffuseColor.rgb *= mix(0.9, 0.72 + 0.5 * hash(vec3(floor(g), 5.0)), near);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.045, 0.04), max(smoothstep(0.155, 0.165, f.x), smoothstep(0.072, 0.08, f.y)) * near * 0.8);
+    } else {
+      vec2 g = floor(q / 0.9);
+      float turn = mod(g.x + g.y, 2.0);
+      vec2 f = fract(q / 0.9);
+      if (turn > 0.5) f = f.yx;
+      float strip = floor(f.x * 5.0);
+      diffuseColor.rgb *= 0.62 + 0.55 * hash(vec3(g + strip * 0.37, 8.0)) + 0.3 * noise(vec3(f.x * 60.0, f.y * 5.0, g.x + g.y * 7.0));
+      vec2 edge = vec2(abs(fract(f.x * 5.0) - 0.5) / 5.0, abs(f.y - 0.5));
+      diffuseColor.rgb *= 1.0 - 0.55 * max(smoothstep(0.093, 0.099, edge.x), smoothstep(0.488, 0.497, edge.y)) * near;
     }
   }`;
 
@@ -60,26 +115,17 @@ function reflections(renderer: THREE.WebGLRenderer) {
   return target;
 }
 
-export interface Lamps {
-  /** The distance between two lamps along the corridor, and how high they hang. */
-  bay: number;
-  high: number;
-  half: number;
-  /** The first room behind the door is wider and brighter: how long it is, and half its width. */
-  lobby: { long: number; half: number };
-  /** For phones: fewer corners, and simpler wear. */
-  small: boolean;
-}
-
 /**
  * The material of everything indoors: bronze, plaster and wood with scratches, stains and
- * dents. The row of ceiling lamps is worked out in the shader, so any number of them costs the same.
+ * dents. The light of the lamps is looked up in a grid, so any number of them costs the same.
  */
-export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, lobby, small }: Lamps) {
+export function createBronze(renderer: THREE.WebGLRenderer, small: boolean) {
   const env = reflections(renderer);
+  const glow = createGlow(small);
   const shared = {
     ...NOISE_UNIFORMS,
-    /** Where the corridor ends and the control room begins, along z. */
+    ...glow.uniforms,
+    /** Where the control room begins, along z. */
     room: { value: -80 },
     home: { value: new THREE.Vector3() },
   };
@@ -94,7 +140,7 @@ export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, l
         .replace(
           "#include <common>",
           `#include <common>
-          varying vec3 wp; uniform float room; uniform vec3 home; ${tinted ? "varying vec3 paint; varying vec2 made;" : ""}
+          varying vec3 wp; uniform float room; uniform vec3 home; uniform vec3 low; uniform vec3 span; uniform highp sampler3D glow; uniform highp sampler3D aim; ${tinted ? "varying vec3 paint; varying vec2 made;" : ""}
           ${NOISE}
           float grit(vec3 p) { return noise(p * 3.1) * 0.5 + noise(p * 11.0 + 4.0) * 0.3 + noise(p * 37.0) * 0.2; }`,
         )
@@ -109,7 +155,7 @@ export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, l
           ${tinted ? PATTERNS : ""}`,
         )
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = clamp(${tinted ? "made.y" : "roughnessFactor"} * ${grime ? small ? "(0.62 + 0.8 * grain)" : "(0.62 + 0.8 * grit(at * 1.4 + 2.0))" : "1.0"}, 0.08, 1.0);`)
-        .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\n${tinted ? "metalnessFactor = made.x < 0.1 ? 0.0 : made.x;" : ""}`)
+        .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\n${tinted ? "metalnessFactor = made.x < 0.5 ? 0.0 : made.x;" : ""}`)
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
@@ -134,23 +180,18 @@ export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, l
             float rough = max(0.06, roughnessFactor * roughnessFactor);
             float indoors = smoothstep(0.4, -1.4, at.z);
             float inRoom = smoothstep(room + 0.5, room - 5.0, at.z);
-            vec3 sum = vec3(0.0), glint = vec3(0.0);
-            float first = (floor(at.z / ${bay.toFixed(1)}) + 0.5) * ${bay.toFixed(1)};
-            for (int i = -1; i < 2; i++) {
-              float z = first + float(i) * ${bay.toFixed(1)};
-              if (z > 0.0) continue;
-              vec3 way = vec3(0.0, ${(high - 0.2).toFixed(2)}, z) - at;
-              float far = dot(way, way);
-              vec3 l = way / sqrt(far);
-              float power = (z > -${lobby.long.toFixed(1)} ? 15.0 : 10.5) / (2.2 + far * 1.0);
-              sum += vec3(1.0, 0.7, 0.42) * max(0.0, dot(n, l) * 0.8 + 0.2) * power;
-              vec3 mid = normalize(l + e);
-              float d = max(0.0, dot(n, mid));
-              float k = d * d * (rough * rough - 1.0) + 1.0;
-              glint += vec3(1.0, 0.7, 0.4) * min(5.0, rough * rough / (k * k) * 0.25) * max(0.0, dot(n, l)) * power;
-            }
-            sum *= indoors * (1.0 - inRoom * 0.8);
-            glint *= indoors * (1.0 - inRoom * 0.8);
+            // Half a step away from the wall, so that no light comes through it.
+            vec3 cell = (at + n * 0.45 - low) / span;
+            vec4 lit = texture(glow, cell);
+            vec3 from = texture(aim, cell).xyz;
+            float one = length(from);
+            vec3 sum = lit.rgb * ((1.0 - one) * 0.5 + max(0.0, dot(n, from) * 0.82 + one * 0.18)) * indoors * (1.0 - inRoom);
+            vec3 mid = normalize(from / max(one, 0.001) + e);
+            float d = max(0.0, dot(n, mid));
+            // The grid is coarse, so even a polished wall gets a soft glint.
+            float soft = max(rough, 0.2);
+            float k = d * d * (soft * soft - 1.0) + 1.0;
+            vec3 glint = lit.rgb * min(5.0, soft * soft / (k * k) * 0.25) * max(0.0, dot(n, from)) * indoors * (1.0 - inRoom);
             // The control room is lit by its round ceiling lamp, and by the tree outside the window.
             sum += inRoom * vec3(1.0, 0.72, 0.46) * (0.34 + max(0.0, n.y) * 0.75 + max(0.0, n.z) * 0.5 + abs(n.x) * 0.25);
             sum += inRoom * vec3(0.4, 0.55, 1.0) * max(0.0, -n.z) * 0.3;
@@ -158,8 +199,8 @@ export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, l
             float roof = 1.0 - indoors;
             sum += roof * vec3(0.5, 0.52, 0.5) * (0.03 + max(0.0, dot(n, normalize(vec3(0.35, 0.7, 0.6)))) * 0.16);
             // Corners keep their shadow.
-            float wall = min((at.z > -${lobby.long.toFixed(1)} ? ${lobby.half.toFixed(2)} : ${half.toFixed(2)}) - abs(at.x), 3.0);
-            float dark = 1.0 - 0.62 * exp(-(max(0.0, at.y) + max(0.0, wall)) * 1.7) * indoors * (1.0 - inRoom);
+            float above = at.y - floor((at.y + 0.02) / ${FLOOR.toFixed(1)}) * ${FLOOR.toFixed(1)};
+            float dark = 1.0 - 0.55 * exp(-(max(0.0, above) + lit.a) * 1.5) * indoors * (1.0 - inRoom);
             reflectedLight.directDiffuse = reflectedLight.directDiffuse + dull * sum * dark;
             reflectedLight.directSpecular += shiny * glint * dark + shiny * sum * metalnessFactor * 0.32 * dark;
             reflectedLight.indirectSpecular *= dark * (1.0 - inRoom * 0.55);
@@ -222,9 +263,12 @@ export function createBronze(renderer: THREE.WebGLRenderer, { bay, high, half, l
     material,
     joiner,
     shared,
+    /** Puts the lamps in place. */
+    shine: glow.shine,
     reflections: env.texture,
     dispose() {
       env.dispose();
+      glow.dispose();
       common.dispose();
     },
   };

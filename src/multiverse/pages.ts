@@ -2,18 +2,24 @@ import type { ExperienceEntry, PortfolioData } from "../types/portfolio";
 import type { Reading } from "./monitors";
 import { STAGES, daysOf, stageOf, type Universe } from "./universes";
 
-export type PageId = "home" | "about" | "experience" | "education" | "projects" | "skills" | "awards" | "linkedin" | "certificates" | "lobby" | "control" | "contact";
+/** On which floor of the facility a page is, counted from 1. */
+export const FLOOR_OF: Partial<Record<PageId, number>> = { lobby: 1, atrium: 1, about: 1, cafe: 1, experience: 2, education: 2, skills: 3, certificates: 3, awards: 3, control: 3, linkedin: 3, contact: 3 };
+
+export type PageId = "home" | "about" | "experience" | "education" | "projects" | "skills" | "awards" | "linkedin" | "certificates" | "lobby" | "atrium" | "cafe" | "control" | "contact";
 
 /** Rooms one walks through, not pages of their own: the menu leaves them out. */
-export const ROOMS: PageId[] = ["lobby", "control"];
-/** Those with a display in the corridor, between the door and the control room. */
+export const ROOMS: PageId[] = ["lobby", "atrium", "cafe", "control"];
+/** Places beside the journey: scrolling does not pass them. */
+export const ASIDE: PageId[] = ["linkedin", "cafe"];
+/** Those with a display in a room of the facility. */
 export const DISPLAYS: PageId[] = ["about", "experience", "education", "skills", "certificates", "awards"];
 
 /** Every page, in the order one walks through them. Awards joins it as soon as portfolio-data.json lists one. */
 export function pagesOf(data: PortfolioData): { id: PageId; name: string }[] {
   const all: { id: PageId; name: string }[] = [
     { id: "home", name: "Home" },
-    { id: "lobby", name: "Lobby" },
+    { id: "lobby", name: "Reception" },
+    { id: "atrium", name: "Atrium" },
     { id: "about", name: "About" },
     { id: "experience", name: "Experience" },
     { id: "education", name: "Education" },
@@ -23,6 +29,7 @@ export function pagesOf(data: PortfolioData): { id: PageId; name: string }[] {
     { id: "control", name: "Control room" },
     { id: "projects", name: "Projects" },
     { id: "linkedin", name: "LinkedIn" },
+    { id: "cafe", name: "Cafe" },
     { id: "contact", name: "Contact" },
   ];
   return all.filter((p) => p.id !== "awards" || data.futureSections.awards.length > 0);

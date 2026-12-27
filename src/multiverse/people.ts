@@ -16,7 +16,7 @@ export interface Person {
   at: [number, number];
   /** Which way they face, turned from +z. */
   face: number;
-  act: "guard" | "read" | "talk" | "type" | "plug" | "lean" | "walk";
+  act: "guard" | "read" | "talk" | "type" | "plug" | "lean" | "sit" | "eat" | "file" | "watch" | "walk";
   /** For those who walk: up and down between these ends along z, or round a circle. */
   walk?: { to: number } | { round: number };
   /** The height of the floor under them. */
@@ -27,6 +27,7 @@ export interface Person {
 
 const CREAM = 0xc4b08c;
 const BRASS = 0xc8944c;
+const TURN = Math.PI * 2;
 const SKINS = [0x9a6242, 0xc08a66, 0x6d4028, 0xa8714e];
 
 const ball = (x: number, y: number, z: number, c: P, r: P) => {
@@ -461,8 +462,14 @@ export function createPeople(bronze: ReturnType<typeof createBronze>, small: boo
         // A clipboard
         extra.add(new THREE.BoxGeometry(0.23, 0.012, 0.31).rotateX(0.75).translate(0.04, 1.13, 0.31), 0x5a3a20, WALNUT);
         extra.add(new THREE.BoxGeometry(0.2, 0.004, 0.27).rotateX(0.75).translate(0.04, 1.142, 0.315), 0xd8c9a6, PLASTER);
+      } else if (person.act === "sit") {
+        // A newspaper, held open
+        for (const s of [1, -1]) extra.add(new THREE.BoxGeometry(0.22, 0.31, 0.004).translate(s * 0.11, 0, 0).rotateY(-s * 0.35).rotateX(-0.45).translate(0, 0.98, 0.42), 0xcdbd97, PLASTER);
+      } else if (person.act === "file") {
+        // A folder in the other hand
+        extra.add(new THREE.BoxGeometry(0.24, 0.02, 0.32).rotateX(0.2).translate(-0.2, 1.06, 0.3), 0xb98a4e, PLASTER);
       } else holds = false;
-      if (person.act === "type" || person.act === "plug") {
+      if (person.act === "type" || person.act === "plug" || person.act === "eat") {
         // A round stool
         extra.add(new THREE.CylinderGeometry(0.19, 0.175, 0.06, 28).translate(0, 0.44, -0.02), 0xb8461a, PLASTER);
         extra.rod(0.024, 0.42, 0, 0.21, -0.02, "y", BRASS);
@@ -470,7 +477,7 @@ export function createPeople(bronze: ReturnType<typeof createBronze>, small: boo
         holds = true;
       }
       if (holds) stand.add(extra.mesh());
-      const seated = person.act === "type" || person.act === "plug";
+      const seated = ["type", "plug", "sit", "eat"].includes(person.act);
       all.push({
         ...person,
         stand,
@@ -528,7 +535,7 @@ export function createPeople(bronze: ReturnType<typeof createBronze>, small: boo
     group,
     place,
     /** Those who keep to one spot, so that nobody walks through them. */
-    fixed: () => all.filter((o) => o.act !== "walk").map((o) => ({ x: o.at[0], z: o.at[1], r: 0.55 })),
+    fixed: () => all.filter((o) => o.act !== "walk").map((o) => ({ x: o.at[0], z: o.at[1], r: 0.55, up: o.up ?? 0 })),
     update(time: number, dt: number, calm: boolean, camera: THREE.Vector3) {
       eye.copy(camera).sub(group.getWorldPosition(way));
       for (const o of all) {
@@ -619,6 +626,48 @@ export function createPeople(bronze: ReturnType<typeof createBronze>, small: boo
           }
           nod = -0.05;
           turn = slow * 0.1;
+        } else if (o.act === "sit") {
+          // Reading, and now and then a look over the paper
+          p.lean = -0.14 + breath * 0.006;
+          p.hands[0].set(0.21, 0.95, 0.34 + breath * 0.003);
+          p.hands[1].set(-0.21, 0.95, 0.34 + breath * 0.003);
+          p.elbows[0].set(1, -0.6, -0.3);
+          p.elbows[1].set(-1, -0.6, -0.3);
+          const over = calm ? 0 : THREE.MathUtils.smoothstep(Math.sin(t * 0.23), 0.8, 0.95);
+          nod = 0.3 * (1 - over) - 0.04 * over;
+          turn = slow * 0.1 + over * 0.3;
+        } else if (o.act === "eat") {
+          // From the plate to the mouth, a pause, and again
+          const u = calm ? 0 : (t * 0.17) % 1;
+          const lift = THREE.MathUtils.smoothstep(u, 0.45, 0.56) * (1 - THREE.MathUtils.smoothstep(u, 0.68, 0.8));
+          p.lean = 0.12 + lift * 0.05 + breath * 0.005;
+          p.hands[0].set(0.2 - lift * 0.13, 0.86 + lift * 0.3, 0.42 - lift * 0.18);
+          p.hands[1].set(-0.22, 0.85, 0.4);
+          p.elbows[0].set(1, -0.5, -0.4);
+          p.elbows[1].set(-1, -0.6, -0.4);
+          nod = 0.2 - lift * 0.12;
+          turn = slow * 0.2 * (1 - lift);
+        } else if (o.act === "file") {
+          // Card after card, along the drawer
+          const u = calm ? 0.3 : (t * 0.21) % 1;
+          p.lean = 0.12 + breath * 0.004;
+          p.hands[0].set(0.1 + Math.sin(u * TURN) * 0.05, 1.1 + (calm ? 0 : Math.abs(Math.sin(t * 5)) * 0.02 * Number(u < 0.7)) + Math.max(0, u - 0.7) * 0.5, 0.4 - Math.max(0, u - 0.7) * 0.4);
+          p.hands[1].set(-0.2, 1.05, 0.26);
+          p.elbows[0].set(1, -0.7, -0.4);
+          p.elbows[1].set(-1, -0.8, -0.4);
+          p.sway = slow * 0.012;
+          nod = 0.34 + slow * 0.04;
+          turn = -0.1 + slow * 0.08;
+        } else if (o.act === "watch") {
+          // Hands behind the back
+          p.sway = slow * 0.012;
+          p.lean = -0.03 + breath * 0.004;
+          p.hands[0].set(0.05, 0.94, -0.17);
+          p.hands[1].set(-0.05, 0.92, -0.17);
+          p.elbows[0].set(1, 0, -0.7);
+          p.elbows[1].set(-1, 0, -0.7);
+          nod = -0.06 + slow * 0.05;
+          turn = slow * 0.24;
         } else if (o.act === "lean") {
           // Both hands on the edge of a table
           p.lean = 0.3 + breath * 0.006;
@@ -630,7 +679,7 @@ export function createPeople(bronze: ReturnType<typeof createBronze>, small: boo
           turn = slow * 0.2;
         }
         // Those who are not at work look up when the visitor passes.
-        const free = o.act === "guard" || o.act === "walk" || o.act === "talk";
+        const free = ["guard", "walk", "talk", "watch"].includes(o.act);
         const bearing = Math.atan2(-way.x, -way.z) - stand.rotation.y;
         const seen = Math.atan2(Math.sin(bearing), Math.cos(bearing));
         const notice = free && far < 7.5 && Math.abs(seen) < 1.25 ? 1 : 0;
