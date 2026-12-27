@@ -13,6 +13,7 @@ import { CONTROL, createHall, type Counts, type Stop } from "./hall";
 import { createImpacts } from "./impacts";
 import { createDust } from "./dust";
 import { createVeil } from "./veil";
+import { createWormhole } from "./wormhole";
 import type { Reading } from "./monitors";
 import { createBaker, createPlanet, type Planet } from "./planets";
 import type { Papers } from "./props";
@@ -106,7 +107,8 @@ export function createWorld(options: WorldOptions) {
   const baker = createBaker(renderer, small);
   const sound = createSound(small);
   const sky = createSky(baker, small);
-  scene.add(sky.group, sky.streaks);
+  const wormhole = createWormhole();
+  scene.add(sky.group, sky.streaks, wormhole.mesh);
   const collision = createCollision(baker, small);
   const map = new THREE.Group();
   map.visible = false;
@@ -317,7 +319,7 @@ export function createWorld(options: WorldOptions) {
   function outward(e: Entry, far: number, to: THREE.Vector3) {
     return to.set(e.home.x, 0, e.home.z).normalize().multiplyScalar(far).add(e.home);
   }
-  /** Through the light of a star. What is inside comes out of that light. */
+  /** Through the star, and down the wormhole that begins there. */
   function enter(e: Entry) {
     trip = null;
     inside = e;
@@ -325,8 +327,9 @@ export function createWorld(options: WorldOptions) {
     orbit.dist = calm ? orbit.reach : orbit.reach * 2.7;
     orbit.yaw = calm ? orbit.turn : orbit.turn - 0.8;
     orbit.pitch = orbit.tilt;
-    if (!calm) flash = 1.25;
-    sound.arrive();
+    if (calm) return sound.arrive();
+    wormhole.through();
+    sound.vortex();
   }
   /** Around the crown to the star, then straight in. */
   function dive(t: NonNullable<typeof trip>, e: Entry) {
@@ -339,7 +342,7 @@ export function createWorld(options: WorldOptions) {
     const last = clamp((t.k - 0.6) / 0.4, 0, 1) ** 3;
     eye.lerp(outward(e, 1.2, spot), last);
     look.lerpVectors(t.look, e.at, smooth(Math.min(1, t.k * 2.2)));
-    flash = Math.max(flash, last ** 1.5);
+    if (last > 0) wormhole.dive(last ** 0.7);
     return last;
   }
 
@@ -347,13 +350,14 @@ export function createWorld(options: WorldOptions) {
     if (!map.visible) return;
     focused?.planet?.sharpen(false);
     const from = inside;
+    // Whatever is in sight goes down a wormhole, and the next place is at its other end.
+    if (!calm && (from || wormhole.busy())) wormhole.leave(renderer, scene, camera);
     inside = null;
     if (from) {
       // Out of the star again: the tree is back around the visitor.
       if (from.planet) from.planet.group.visible = false;
       outward(from, 3, camera.position);
       centre.copy(from.at);
-      flash = calm ? 0 : 1;
     }
     const stop = page ? hall.get(page) : null;
     const before = walk;
@@ -362,7 +366,7 @@ export function createWorld(options: WorldOptions) {
       const fly = !before && stop.id === "control" && Math.cos(orbit.yaw) > 0.3 && !trip;
       const steps = before ? hall.order(stop.id) - hall.order(before.id) : 0;
       trip = calm || !(before || fly) ? null : { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: before ? clamp(1.8 + Math.abs(steps) * 1.5, 3.1, 7) : 3.4, slow: true, ahead: steps > 0 };
-      if (!before && !fly && !calm) flash = 0.9;
+      if (!before && !fly && !calm && !wormhole.busy()) flash = 0.9;
       if (before?.id === "home") sound.smash(0.35);
       walk = stop;
       focused = null;
@@ -378,6 +382,7 @@ export function createWorld(options: WorldOptions) {
     phase = next ? "world" : "map";
     if (next) {
       earth(next).sharpen(true);
+      wormhole.paint(next.world.colors, next.world.seed);
       next.open = 0;
       // Arrive with the sun over one shoulder, or further round where there are towns to see at night.
       orbit.turn = Math.atan2(next.sun.x, next.sun.z) - (next.world.growth > 0.6 ? 1.3 : 0.75);
@@ -424,7 +429,7 @@ export function createWorld(options: WorldOptions) {
           camera.position.set(0.35, 0.2, 1).setLength(whole.reach);
           centre.set(0, whole.middle, 0);
         }
-        trip = { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: from ? 2.7 : 2.9, into: next };
+        trip = { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: from ? 3.3 : 2.9, into: next };
       }
     }
     if (calm) Object.assign(orbit, { yaw: orbit.turn, pitch: orbit.tilt, dist: orbit.reach });
@@ -628,14 +633,14 @@ export function createWorld(options: WorldOptions) {
       e.star.update(time);
       e.star.mesh.position.copy(e.at);
       e.star.doom(doomedNow ? 1 : 0);
-      e.star.size(inside === e ? 16 * (1 - e.open) + 2 : inside ? 3 : (2 + 1.5 * e.growth) * crowd * Math.max(0.01, pop));
+      e.star.size(inside ? 3 : (2 + 1.5 * e.growth) * crowd * Math.max(0.01, pop));
       e.glow = ease(e.glow, pointed === e || inside ? 1 : 0.5, 5, dt);
-      e.star.bright(sealed() ? 0 : inside === e ? 1 - e.open : e.glow * (0.42 + 0.58 * e.growth) * (inside ? 0.7 : Math.min(1, e.grown * 1.5)));
+      e.star.bright(sealed() || inside === e ? 0 : e.glow * (0.42 + 0.58 * e.growth) * (inside ? 0.7 : Math.min(1, e.grown * 1.5)));
       const p = e.planet;
       if (!p) continue;
       p.group.visible = !sealed() && inside === e;
       if (!p.group.visible) continue;
-      if (inside === e) e.open = Math.min(1, e.open + dt / 1.9);
+      if (inside === e && !wormhole.inside()) e.open = Math.min(1, e.open + dt / 1.5);
       p.grow(e.growth);
       p.group.position.copy(e.at);
       p.group.scale.setScalar(Math.max(0.001, sizeOf(e.growth) * smooth(e.open)));
@@ -659,7 +664,8 @@ export function createWorld(options: WorldOptions) {
     if (!grip && !focused && !calm) orbit.turn += dt * 0.022;
     orbit.yaw = ease(orbit.yaw, orbit.turn, 5, dt);
     orbit.pitch = ease(orbit.pitch, orbit.tilt, 5, dt);
-    orbit.dist = ease(orbit.dist, orbit.reach, 4, dt);
+    // Nobody is near an earth before the wormhole has let them out.
+    if (!wormhole.inside()) orbit.dist = ease(orbit.dist, orbit.reach, inside ? 2.2 : 4, dt);
     const reach = orbit.dist * (tall ? (focused ? 1.45 : Math.max(1, whole.wide / (0.85 * camera.aspect * whole.reach))) : 1);
     const round = Math.cos(orbit.pitch) * reach;
     eye.set(Math.sin(orbit.yaw) * round, Math.sin(orbit.pitch) * reach, Math.cos(orbit.yaw) * round).add(mid);
@@ -711,6 +717,7 @@ export function createWorld(options: WorldOptions) {
         if (focused) sound.arrive();
       }
     }
+    else if (wormhole.inside()) rush = 0.7;
     else if (!roaming()) walking = ease(walking, 0, 5, dt);
     warp = ease(warp, rush, 9, dt);
     camera.position.copy(eye);
@@ -992,6 +999,7 @@ export function createWorld(options: WorldOptions) {
     shift.x = ease(shift.x, beside && !tall ? 0.17 : 0, 2.5, dt);
     shift.y = ease(shift.y, beside && tall && walk?.id !== "home" ? 0.2 : 0, 2.5, dt);
     camera.fov = (collision.group.visible ? lens : tall ? 62 : 46) + warp * 34;
+    if (wormhole.update(time, dt, wide / high, shift.x * 2, shift.y * 2)) sound.arrive();
     camera.setViewOffset(wide, high, -shift.x * wide, shift.y * high, wide, high);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -1062,7 +1070,7 @@ export function createWorld(options: WorldOptions) {
       earth(e);
     }
     const corner = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType });
-    const parts: THREE.Object3D[] = [sky.group, ...collision.views, arena.group, fusion.group, tree.group, dust.group, veil.mesh, hall.group];
+    const parts: THREE.Object3D[] = [sky.group, wormhole.mesh, ...collision.views, arena.group, fusion.group, tree.group, dust.group, veil.mesh, hall.group];
     for (const part of parts) {
       await next();
       if (failed) break;
@@ -1101,11 +1109,13 @@ export function createWorld(options: WorldOptions) {
     then = null;
     doom = 0;
     trip = null;
+    wormhole.stop();
     sound.dread(0);
     Object.assign(orbit, { yaw: -0.1, turn: 0.2, pitch: 0.5, tilt: 0.16, dist: calm ? whole.reach : 210, reach: whole.reach });
   }
   function toCity(next: Phase) {
     trip = null;
+    wormhole.stop();
     then = null;
     focused?.planet?.sharpen(false);
     focused = null;
@@ -1325,6 +1335,7 @@ export function createWorld(options: WorldOptions) {
       spaceImpacts.dispose();
       fusion.dispose();
       sky.dispose();
+      wormhole.dispose();
       baker.dispose();
       composer.dispose();
       bloom.dispose();

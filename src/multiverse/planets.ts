@@ -56,55 +56,60 @@ type Baker = ReturnType<typeof createBaker>;
 
 const TERRAIN = `
   varying vec2 at;
-  uniform float seed; uniform int surface;
-  uniform vec3 deep; uniform vec3 mid; uniform vec3 high; uniform bool relief;
+  uniform float seed; uniform int land; uniform float water; uniform float ice; uniform float shining;
+  uniform vec3 deep; uniform vec3 shallow; uniform vec3 plants; uniform vec3 heights; uniform bool relief;
   ${NOISE} ${ON_SPHERE}
   void main() {
     vec3 d = onSphere(at);
     vec3 p = d * 1.7 + seed * 40.0;
     vec3 bend = vec3(fbm(p), fbm(p + 5.2), fbm(p + 9.7));
-    float h, glow = 0.0;
-    vec3 c;
-    if (surface == 0) {
-      h = fbm(p + bend * 1.5);
-      float land = smoothstep(0.5, 0.53, h);
-      c = mix(mix(deep * 0.6, mid, smoothstep(0.3, 0.52, h)), mix(high * 0.55, high, smoothstep(0.53, 0.72, h) + noise(p * 14.0) * 0.25), land);
-      c = mix(c, vec3(0.93, 0.96, 1.0), smoothstep(0.78, 0.9, abs(d.y) + bend.x * 0.14));
-      h = mix(0.5, h, land);
-    } else if (surface == 1) {
-      h = ridge(p * 1.1 + bend);
-      float crust = fbm(p * 3.0 + bend);
-      c = mix(deep, mid, smoothstep(0.35, 0.75, crust));
-      c = mix(c, high, smoothstep(0.55, 0.85, h) * 0.55);
-      float vein = 1.0 - smoothstep(0.0, 0.075, cells(p * 2.1 + bend * 1.3));
-      glow = vein * smoothstep(0.42, 0.62, fbm(p * 1.3 + 3.0)) * 1.0;
-      h = h * 0.6 + crust * 0.4 - vein * 0.18;
-    } else if (surface == 2) {
-      float e = cells(p * 2.4 + bend * 0.5);
-      float facet = noise(floor(p * 2.4 + bend * 0.5) * 3.1);
-      h = 0.3 + e * 0.6 + facet * 0.1;
-      c = mix(mid, high, smoothstep(0.05, 0.7, e) * 0.75 + facet * 0.2);
-      c = mix(deep, c, smoothstep(0.02, 0.22, e));
-      glow = (1.0 - smoothstep(0.0, 0.05, e)) * 0.6;
-    } else if (surface == 3) {
-      float y = d.y * 5.5 + (fbm(p * vec3(1.0, 3.0, 1.0) + bend * 2.0) - 0.5) * 2.4;
-      float band = 0.5 + 0.5 * sin(y * 3.0 + seed * 20.0);
-      float curl = fbm(vec3(d.x, d.y * 6.0, d.z) * 3.0 + bend * 2.6 + seed * 9.0);
-      c = mix(mix(deep, mid, band), high, smoothstep(0.42, 0.75, curl) * 0.85);
-      h = curl * 0.35 + 0.3;
+    // How the land lies, each kind brought to about the same range.
+    float h, river = 0.0;
+    if (land == 0) h = (fbm(p + bend * 1.5) - 0.5) * 1.9 + 0.5;
+    else if (land == 1) h = (fbm(p * 2.5 + bend * 1.1) - 0.5) * 1.7 + 0.38 + (bend.x - 0.5) * 0.9;
+    else if (land == 2) h = (ridge(p * 0.9 + bend * 1.3) - 0.38) * 1.5 + 0.5;
+    else if (land == 3) {
+      float hole = cells(p * 1.9 + bend * 1.4);
+      h = 0.56 + (bend.y - 0.5) * 1.3 - smoothstep(0.24, 0.62, hole) * 0.34 + (fbm(p * 3.0) - 0.5) * 0.5;
+    } else if (land == 4) {
+      h = (fbm(p * vec3(0.8, 1.5, 0.8) + bend * 1.9) - 0.5) * 1.6 + 0.55;
+      river = smoothstep(0.055, 0.012, abs(noise(p * 1.6 + bend * 3.2 + 15.0) - 0.5));
     } else {
-      h = ridge(p * vec3(0.9, 2.1, 0.9) + bend * 1.8);
-      float grain = fbm(p * 7.0);
-      c = mix(deep, mid, smoothstep(0.2, 0.55, h));
-      c = mix(c, high, smoothstep(0.5, 0.8, h * 0.8 + grain * 0.3));
+      h = (fbm(p * 1.2 + bend * 2.6) - 0.5) * 2.1 + 0.5 - pow(ridge(p * 2.6 + bend * 2.0), 3.0) * 0.55;
     }
+    float over = h - mix(0.2, 0.8, water);
+    over = mix(over, -0.012, river * smoothstep(0.34, 0.05, over) * step(0.0, over));
+    float dry = smoothstep(0.0, 0.006, over);
+    float fine = fbm(p * 7.0 + bend);
+    float crest = ridge(p * 3.4 + bend * 1.4);
+    // Water: dark far out, bright over the shelf along the coast.
+    float shelf = exp(min(over, 0.0) * 11.0);
+    vec3 c = mix(deep * (0.9 + fine * 0.9), shallow, shelf * (0.6 + fine * 0.4));
+    // Land: a line of sand, then plants where it is wet enough, bare heights, and snow on the highest.
+    float up = clamp(over * 1.75 + (crest - 0.42) * 0.6, 0.0, 1.0);
+    float wetland = smoothstep(0.36, 0.52, fbm(p * 1.7 + bend * 1.2 + 31.0) + 0.1 - up * 0.2);
+    vec3 soil = mix(heights, vec3(0.62, 0.5, 0.32), 0.35) * (0.5 + fine * 0.7);
+    vec3 green = plants * (0.45 + fine * 0.95) * mix(1.0, 0.62, smoothstep(0.45, 0.7, noise(p * 9.0)));
+    vec3 ground = mix(soil, green, wetland * (1.0 - smoothstep(0.5, 0.8, up)));
+    ground = mix(ground, heights * (0.45 + crest * 0.9), smoothstep(0.5, 0.85, up));
+    ground = mix(mix(heights, vec3(0.86, 0.76, 0.55), 0.6), ground, smoothstep(0.004, 0.03, over));
+    float cold = abs(d.y) + (bend.x - 0.5) * 0.34 + up * 0.22;
+    float frost = smoothstep(0.0, 0.07, cold - mix(1.12, 0.6, ice)) * step(0.001, ice);
+    ground = mix(ground, vec3(0.93, 0.96, 1.0), max(frost, smoothstep(0.98, 1.06, up + ice * 0.22) * step(0.1, ice)));
+    c = mix(c, ground, dry);
+    c = mix(c, vec3(0.8, 0.9, 0.97) * (0.8 + fine * 0.3), smoothstep(0.05, 0.12, cold - mix(1.14, 0.66, ice)) * (1.0 - dry) * step(0.001, ice));
     if (relief) {
-      float cloud = smoothstep(0.5, 0.78, fbm(vec3(d.x, d.y * 1.7, d.z) * 2.6 + bend * 1.6 + 21.0));
-      // Settlements gather in clumps.
-      float town = smoothstep(0.5, 0.8, fbm(p * 3.4 + 4.0)) * step(0.84, hash(floor(d * 170.0) + seed * 90.0));
-      // Last, the order in which life reaches each place.
-      gl_FragColor = vec4(h, cloud, town, smoothstep(0.24, 0.76, fbm(p * 1.9 + bend * 0.8 + 11.0)));
-    } else gl_FragColor = vec4(sqrt(max(c, 0.0)), glow);
+      float swirl = fbm(vec3(d.x, d.y * 1.9, d.z) * 2.3 + bend * 1.9 + 21.0);
+      float cloud = smoothstep(0.52, 0.76, swirl * 0.82 + fbm(vec3(d.x, d.y * 2.6, d.z) * 6.0 + bend * 3.0) * 0.2);
+      // Settlements gather in clumps, on land.
+      float town = smoothstep(0.42, 0.7, fbm(p * 3.4 + 4.0)) * step(0.8, hash(floor(d * 170.0) + seed * 90.0)) * dry;
+      // The sea is at a half exactly. Last, the order in which life reaches each place.
+      gl_FragColor = vec4(mix(0.5, 0.51 + clamp(over, 0.0, 0.6) * 0.34 + crest * 0.2, dry), cloud, town, smoothstep(0.24, 0.76, fbm(p * 1.9 + bend * 0.8 + 11.0)));
+    } else {
+      float shore = exp(-abs(over + 0.012) * 60.0) * smoothstep(0.42, 0.7, fine);
+      float vent = smoothstep(0.62, 0.8, up) * smoothstep(0.055, 0.0, abs(noise(p * 8.0 + bend * 2.0) - 0.5));
+      gl_FragColor = vec4(sqrt(max(c, 0.0)), shining * max(shore * 0.55, vent));
+    }
   }`;
 
 const SURFACE_VERTEX = `
@@ -119,7 +124,7 @@ const SURFACE_VERTEX = `
 const SURFACE_FRAGMENT = `
   varying vec2 at; varying vec3 spot; varying mat3 turn;
   uniform sampler2D ground; uniform sampler2D shape; uniform vec2 texel; uniform vec3 sun; uniform vec3 glowing;
-  uniform vec3 air; uniform float time; uniform float wet; uniform float cloudy;
+  uniform vec3 air; uniform float time; uniform vec3 shining; uniform float cloudy;
   uniform float strain; uniform vec3 toward; uniform float dim; uniform float grown;
   ${ON_SPHERE} ${NOISE}
   void main() {
@@ -134,26 +139,31 @@ const SURFACE_FRAGMENT = `
     vec4 g = texture2D(ground, at);
     vec4 s = texture2D(shape, at);
     vec3 base = g.rgb * g.rgb;
-    // Work brings a world to life: rock, then its own colours and air, then green, then towns.
-    float bare = 1.0 - smoothstep(0.06, 0.42, grown);
-    float land = mix(1.0, step(0.505, s.r), wet);
-    float cover = clamp((grown - 0.13) / 0.3, 0.0, 1.0) * 0.68;
-    float green = smoothstep(1.0 - cover, 1.1 - cover, s.a) * land * step(0.001, cover);
-    float built = smoothstep(0.5, 1.0, grown) * 0.9;
+    // Every world has water, air and some life. Work brings the rest: plants over all the land, then towns.
+    float land = step(0.505, s.r);
+    float cover = 0.55 + 0.55 * smoothstep(0.0, 0.5, grown);
+    float wild = (1.0 - smoothstep(cover - 0.12, cover + 0.04, s.a)) * land;
+    float built = smoothstep(0.35, 1.0, grown) * 0.9;
     float town = s.b * smoothstep(1.05 - built, 1.15 - built, s.a);
-    vec3 rock = vec3(0.17, 0.155, 0.15) * (0.25 + s.r * 1.2) * (0.6 + 0.8 * noise(n * 13.0));
-    base = mix(base, rock, bare * 0.82);
-    base = mix(base, mix(vec3(0.008, 0.055, 0.016), vec3(0.05, 0.19, 0.03), noise(n * 21.0)), green * 0.88);
-    float cloud = texture2D(shape, at + vec2(time * 0.0016, 0.0)).g * cloudy * (1.0 - bare);
+    float pale = dot(base, vec3(0.3, 0.55, 0.15));
+    base = mix(base, mix(vec3(pale), vec3(0.3, 0.2, 0.12), 0.45) * (0.7 + 0.6 * noise(n * 13.0)), (1.0 - wild) * land * 0.6 * smoothstep(0.75, 0.45, pale));
+    float cloud = texture2D(shape, at + vec2(time * 0.0016, 0.0)).g;
+    float over_ = texture2D(shape, at + vec2(0.31 - time * 0.0007, 0.0)).g;
+    cloud = clamp(max(cloud, over_ * 0.45) * cloudy, 0.0, 1.0);
+    float shadow = texture2D(shape, at + vec2(time * 0.0016 + 0.004, 0.003)).g * cloudy;
+    // Deep colours, so that the light does not wash them out.
+    float grey = dot(base, vec3(0.3, 0.59, 0.11));
+    base = max(vec3(0.0), mix(vec3(grey), base, 1.2)) * (0.42 + 0.7 * smoothstep(0.0, 0.7, grey));
     float facing = dot(smoothN, sun);
     float day = smoothstep(-0.12, 0.35, facing);
     float light = max(0.0, dot(bumpy, sun)) * 1.15 * smoothstep(-0.1, 0.15, facing);
-    vec3 lit = base * (light + 0.045);
-    lit += wet * (1.0 - bare) * (1.0 - step(0.505, s.r)) * pow(max(0.0, dot(reflect(-sun, bumpy), view)), 60.0) * vec3(1.0, 0.9, 0.75) * 0.9;
-    lit = mix(lit, vec3(1.0, 0.97, 0.94) * (max(0.0, facing) * 1.05 + 0.01), cloud * 0.82);
-    lit += glowing * (g.a * 1.9 * (1.0 - bare * 0.75) * (1.0 - cloud * 0.6) + town * 2.6 * (1.0 - day) * (1.0 - cloud * 0.8));
+    vec3 lit = base * (light * (1.0 - shadow * 0.45) + 0.05);
+    lit += (1.0 - land) * (1.0 - cloud) * pow(max(0.0, dot(reflect(-sun, bumpy), view)), 60.0) * vec3(1.0, 0.9, 0.75) * 0.7;
+    lit = mix(lit, vec3(0.86, 0.88, 0.92) * (max(0.0, facing) * 0.62 + 0.008), cloud * 0.74);
+    lit += shining * g.a * (0.25 + 1.5 * (1.0 - day)) * (1.0 - cloud * 0.7);
+    lit += glowing * town * 2.6 * (1.0 - day) * (1.0 - cloud * 0.8);
     float rim = 1.0 - max(0.0, dot(smoothN, view));
-    lit += air * (pow(rim, 3.2) * 1.5 * day + pow(rim, 7.0) * 0.25);
+    lit += air * (pow(rim, 3.6) * 1.15 * day + pow(rim, 7.0) * 0.25);
     // Under strain the side that faces the other world splits open.
     if (strain > 0.001) {
       float near = smoothstep(1.0 - strain * 1.7, 1.0, dot(smoothN, toward));
@@ -216,7 +226,7 @@ export interface Planet {
   skin: (value: number) => void;
   strain: (value: number, toward: THREE.Vector3) => void;
   dim: (value: number) => void;
-  /** 0 bare rock, 1 a world of cities. */
+  /** 0 a young world, 1 a world of cities. */
   grow: (value: number) => void;
   dispose: () => void;
 }
@@ -226,18 +236,22 @@ const FAR = 512;
 
 export function createPlanet(world: Universe, baker: Baker, sun: THREE.Vector3): Planet {
   const color = (hex: string) => new THREE.Color(hex);
-  // Worlds of one language are family, not copies.
-  const tints = world.colors.map((hex) => color(hex).offsetHSL((world.seed - 0.5) * 0.1, 0, 0));
-  const air = tints[3].clone().lerp(tints[1], 0.25);
+  const { climate } = world;
+  const glow = color(world.colors[3]);
+  const air = color(climate.air);
   const bakeBoth = (width: number) =>
     [false, true].map((relief) =>
       baker.bake(width, TERRAIN, {
         ...NOISE_UNIFORMS,
         seed: { value: world.seed },
-        surface: { value: world.surface },
-        deep: { value: tints[0] },
-        mid: { value: tints[1] },
-        high: { value: tints[2] },
+        land: { value: climate.land },
+        water: { value: climate.water },
+        ice: { value: climate.ice },
+        shining: { value: climate.shine ? 1 : 0 },
+        deep: { value: color(climate.sea[0]) },
+        shallow: { value: color(climate.sea[1]) },
+        plants: { value: color(climate.plants) },
+        heights: { value: color(climate.heights) },
         relief: { value: relief },
       }),
     );
@@ -263,10 +277,10 @@ export function createPlanet(world: Universe, baker: Baker, sun: THREE.Vector3):
       ground: { value: maps[0].texture },
       shape: { value: maps[1].texture },
       texel: { value: new THREE.Vector2(1 / FAR, 2 / FAR) },
-      glowing: { value: tints[3] },
+      glowing: { value: glow },
       grown: { value: world.growth },
-      wet: { value: world.surface === 0 ? 1 : 0 },
-      cloudy: { value: [0.9, 0.12, 0.3, 0, 0.35][world.surface] },
+      shining: { value: color(climate.shine ?? "#000000") },
+      cloudy: { value: climate.clouds },
     },
   });
   const shell = (fragmentShader: string, side: THREE.Side) =>
@@ -300,7 +314,7 @@ export function createPlanet(world: Universe, baker: Baker, sun: THREE.Vector3):
         sun: shared.sun,
         seed: shared.seed,
         dim: shared.dim,
-        tint: { value: tints[2].clone().lerp(color("#ffffff"), 0.35) },
+        tint: { value: color(climate.heights).lerp(color("#ffffff"), 0.35) },
         heart: { value: new THREE.Vector3() },
         girth: { value: 1 },
       },
@@ -313,7 +327,7 @@ export function createPlanet(world: Universe, baker: Baker, sun: THREE.Vector3):
   group.add(ring);
   const grow = (value: number) => {
     surface.uniforms.grown.value = value;
-    shared.air.value.copy(air).multiplyScalar(0.3 + 0.7 * value);
+    shared.air.value.copy(air).multiplyScalar(0.62 + 0.38 * value);
     // The rings come out once enough work has gathered.
     const out = THREE.MathUtils.smoothstep(value, RINGED - 0.08, RINGED);
     ring.visible = out > 0;
