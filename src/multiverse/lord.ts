@@ -176,9 +176,9 @@ const SLIP = `
   }`;
 
 /** Lord Regression: a crash that has taken a shape, made of the logs of everything that failed. */
-export function createLord(small: boolean) {
+export function createLord(small: boolean, lite = false) {
   const group = new THREE.Group();
-  const size = small ? 0.125 : 0.085;
+  const size = lite ? 0.145 : small ? 0.125 : 0.085;
   const uniforms = {
     time: { value: 0 },
     hurt: { value: 0 },
@@ -350,7 +350,7 @@ export function createLord(small: boolean) {
           float r = length(at);
           if (r > 1.0) discard;
           vec3 p = vec3(at * vec2(2.6, 1.8), time * 0.05);
-          float mist = noise(p * 1.4 + noise(p * 2.0) * 1.5) * 0.6 + noise(p * 4.3 + 7.0) * 0.4;
+          float mist = ${lite ? "noise(p * 1.4 + noise(p * 2.0) * 1.5)" : "noise(p * 1.4 + noise(p * 2.0) * 1.5) * 0.6 + noise(p * 4.3 + 7.0) * 0.4"};
           vec3 c = mix(vec3(0.03, 0.17, 0.26), vec3(0.12, 0.1, 0.24), smoothstep(-0.2, -0.8, at.y));
           gl_FragColor = vec4(c * (0.35 + smoothstep(0.3, 0.75, mist) * 1.5) * pow(1.0 - r, 1.5) * 1.15 * (1.0 - min(1.0, fall)), 1.0);
         }`,

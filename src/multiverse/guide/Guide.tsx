@@ -457,8 +457,14 @@ export default function Guide({ hidden, worlds, newest, calm, spot, place, onGo,
   }, [spot, open, offers, touring]);
   useEffect(() => {
     const elsewhere = (e: MouseEvent) => asking.current && e.target instanceof Element && !e.target.closest(".gd") && hide();
+    // On a phone a push of the stick or a drag is an answer too, and neither ends in a click.
+    const off = (e: PointerEvent) => e.target instanceof Element && e.target.closest(".pk-live, .pk .mv-stick") && elsewhere(e);
     window.addEventListener("click", elsewhere);
-    return () => window.removeEventListener("click", elsewhere);
+    window.addEventListener("pointerdown", off);
+    return () => {
+      window.removeEventListener("click", elsewhere);
+      window.removeEventListener("pointerdown", off);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const submit = (e: FormEvent) => {

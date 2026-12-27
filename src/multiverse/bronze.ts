@@ -115,12 +115,94 @@ function reflections(renderer: THREE.WebGLRenderer) {
   return target;
 }
 
+/** For phones: the same colours, patterns and light, without reflections, dents and the lamp that throws shadows. */
+function plainly(shared: Record<string, THREE.IUniform>, options: THREE.MeshStandardMaterialParameters, tinted: boolean, grime: boolean) {
+  const { metalness = 1, roughness, envMapIntensity: _, ...rest } = options;
+  const m = new THREE.MeshLambertMaterial(rest);
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 wp; ${tinted ? "attribute vec3 tint; attribute vec2 finish; varying vec3 paint; flat varying vec2 made;" : ""}`)
+      .replace("#include <project_vertex>", `#include <project_vertex>\nwp = (modelMatrix * vec4(transformed, 1.0)).xyz; ${tinted ? "paint = tint; made = finish;" : ""}`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 wp; uniform float room; uniform vec3 home; uniform vec3 low; uniform vec3 span; uniform highp sampler3D glow; uniform highp sampler3D aim; ${tinted ? "varying vec3 paint; flat varying vec2 made;" : ""}
+        ${NOISE}`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        vec3 at = wp - home;
+        ${tinted ? "diffuseColor.rgb *= paint;" : ""}
+        float grain = ${grime ? "noise(at * 5.3)" : "0.5"};
+        ${grime ? "diffuseColor.rgb *= 0.62 + 0.72 * grain * (0.6 + 0.8 * noise(at * vec3(2.0, 0.6, 2.0) + 9.0));" : ""}
+        ${tinted ? PATTERNS : ""}`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `{
+          float metal = ${tinted ? "made.x < 0.5 ? 0.0 : made.x" : metalness.toFixed(2)};
+          float smoothly = 1.0 - ${tinted ? "made.y" : (roughness ?? 0.5).toFixed(2)};
+          vec3 n = inverseTransformDirection(normal, viewMatrix);
+          vec3 e = cameraPosition - wp;
+          float away = length(e);
+          e /= away;
+          vec3 shiny = mix(vec3(0.04), diffuseColor.rgb, metal);
+          float indoors = smoothstep(0.4, -1.4, at.z);
+          float inRoom = smoothstep(room + 0.5, room - 5.0, at.z);
+          vec3 cell = (at + n * 0.45 - low) / span;
+          vec4 lit = texture(glow, cell);
+          vec3 from = texture(aim, cell).xyz;
+          float one = length(from);
+          vec3 sum = lit.rgb * ((1.0 - one) * 0.5 + max(0.0, dot(n, from) * 0.82 + one * 0.18)) * indoors * (1.0 - inRoom);
+          sum += inRoom * vec3(1.0, 0.72, 0.46) * (0.34 + max(0.0, n.y) * 0.75 + max(0.0, n.z) * 0.5 + abs(n.x) * 0.25);
+          sum += inRoom * vec3(0.4, 0.55, 1.0) * max(0.0, -n.z) * 0.3;
+          // In front of the door: light from the roof, and one lamp at the left that shines on the bronze.
+          float roof = 1.0 - indoors;
+          sum += roof * (vec3(0.5, 0.52, 0.5) * (0.03 + max(0.0, dot(n, vec3(0.35, 0.7, 0.6))) * 0.16));
+          vec3 lamp = vec3(-3.4, 8.3, 7.4) - at;
+          sum += roof * vec3(1.0, 0.55, 0.22) * max(0.0, dot(n, normalize(lamp))) * 95.0 / (6.0 + dot(lamp, lamp)) * smoothstep(5.5, 2.5, length(at.xy - vec2(0.0, 3.4)));
+          float above = at.y - floor((at.y + 0.02) / ${FLOOR.toFixed(1)}) * ${FLOOR.toFixed(1)};
+          float dark = 1.0 - 0.55 * exp(-(max(0.0, above) + lit.a) * 1.5) * indoors * (1.0 - inRoom);
+          // What polished things mirror: a row of lamps above, and warm walls.
+          vec3 r = reflect(-e, n);
+          float lamps = smoothstep(0.35, 0.95, r.y) * (0.55 + 0.45 * sin(r.z * 9.0 + at.z * 0.7));
+          vec3 mirrored = (vec3(1.9, 1.15, 0.55) * lamps + vec3(0.32, 0.19, 0.1) * (0.4 + 0.6 * max(0.0, r.y + 0.4))) * smoothly * smoothly;
+          float edge = pow(1.0 - max(0.0, dot(n, e)), 4.0);
+          vec3 gleam = shiny * (1.0 + edge * 3.0) * mirrored * (metal * 1.5 + 0.9) * (0.35 + min(2.0, dot(sum, vec3(0.4))));
+          outgoingLight = (diffuseColor.rgb * (1.0 - metal) + shiny * metal * 0.62) * sum * dark + gleam * dark + totalEmissiveRadiance;
+          outgoingLight = mix(outgoingLight, vec3(0.05, 0.024, 0.009), 1.0 - exp(-max(0.0, away - 5.0) * 0.0125));
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => `plain${tinted ? "-tinted" : ""}${grime ? "" : "-clean"}${metalness}${roughness}`;
+  return m;
+}
+/** Joins parts that lie close together, so that only what is in view has to be drawn. The first block carries the others. */
+function inBlocks(parts: THREE.BufferGeometry[], material: THREE.Material) {
+  const blocks = new Map<string, THREE.BufferGeometry[]>();
+  const middle = new THREE.Vector3();
+  for (const g of parts) {
+    g.computeBoundingBox();
+    g.boundingBox!.getCenter(middle).divideScalar(7).round();
+    const key = middle.toArray().join();
+    blocks.set(key, [...(blocks.get(key) ?? []), g]);
+  }
+  const [first, ...others] = [...blocks.values()].map((b) => new THREE.Mesh(mergeGeometries(b), material));
+  if (others.length) first.add(...others);
+  parts.forEach((g) => g.dispose());
+  return first;
+}
+
 /**
  * The material of everything indoors: bronze, plaster and wood with scratches, stains and
  * dents. The light of the lamps is looked up in a grid, so any number of them costs the same.
  */
-export function createBronze(renderer: THREE.WebGLRenderer, small: boolean) {
-  const env = reflections(renderer);
+export function createBronze(renderer: THREE.WebGLRenderer, small: boolean, lite = false) {
+  const env = lite ? null : reflections(renderer);
   const glow = createGlow(small);
   const shared = {
     ...NOISE_UNIFORMS,
@@ -129,8 +211,9 @@ export function createBronze(renderer: THREE.WebGLRenderer, small: boolean) {
     room: { value: -80 },
     home: { value: new THREE.Vector3() },
   };
-  const material = (options: THREE.MeshStandardMaterialParameters = {}, tinted = true, grime = true) => {
-    const m = new THREE.MeshStandardMaterial({ envMap: env.texture, envMapIntensity: 0.27, ...options });
+  const material = (options: THREE.MeshStandardMaterialParameters = {}, tinted = true, grime = true): THREE.Material => {
+    if (lite) return plainly(shared, options, tinted, grime);
+    const m = new THREE.MeshStandardMaterial({ envMap: env!.texture, envMapIntensity: 0.27, ...options });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared);
       s.vertexShader = s.vertexShader
@@ -252,6 +335,7 @@ export function createBronze(renderer: THREE.WebGLRenderer, small: boolean) {
         add(g.translate(x, y, z), tint, finish);
       },
       mesh: () => {
+        if (lite) return inBlocks(parts, common);
         const mesh = new THREE.Mesh(mergeGeometries(parts), common);
         mesh.castShadow = mesh.receiveShadow = true;
         parts.forEach((p) => p.dispose());
@@ -265,9 +349,9 @@ export function createBronze(renderer: THREE.WebGLRenderer, small: boolean) {
     shared,
     /** Puts the lamps in place. */
     shine: glow.shine,
-    reflections: env.texture,
+    reflections: env?.texture ?? null,
     dispose() {
-      env.dispose();
+      env?.dispose();
       glow.dispose();
       common.dispose();
     },
