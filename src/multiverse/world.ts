@@ -20,6 +20,7 @@ import type { Papers } from "./props";
 import { createSky } from "./sky";
 import { createSound } from "./sound";
 import { createStar, type Star } from "./star";
+import { ROOMS, type PageId } from "./pages";
 import { GROUND, createTree, crownOf } from "./tree";
 import { createRift } from "./rift";
 import { RIFTS, sizeOf, type Universe } from "./universes";
@@ -34,6 +35,8 @@ export interface WorldOptions {
   onPick: (id: string) => void;
   /** A desk in the control room was clicked, or the window. */
   onDesk: (id: string) => void;
+  /** Someone on foot came into a room, or up to what it shows, or stepped back from it. */
+  onRoom: (id: string, near: boolean) => void;
   onClock: (seconds: number) => void;
   /** Time is up: the worlds hit each other. */
   onSmash: () => void;
@@ -149,7 +152,7 @@ export function createWorld(options: WorldOptions) {
   const dust = createDust(GROUND, small);
   const veil = createVeil(small);
   let counts: Counts = {};
-  /** The pages that have a display in the corridor, in order. */
+  /** The pages that have a display in one of the rooms, in order. */
   let displays: string[] = [];
   let readings: Reading[] = [];
   let papers: Papers | null = null;
@@ -197,7 +200,7 @@ export function createWorld(options: WorldOptions) {
       // The window looks straight at the middle of the tree, from far off.
       const target = new THREE.Vector3(0, whole.middle - 1, 0);
       hall.setReadings(readings, papers, worlds.map((w) => w.colors[3]));
-      hall.build(new THREE.Vector3(0, target.y - 2.7, (tall ? 235 : 175) + hall.longOf(displays.length)), displays, counts, target, tall);
+      hall.build(new THREE.Vector3(0, target.y - 2.7 - hall.size.up, (tall ? 235 : 175) + hall.size.long), displays, counts, target, tall);
       if (walk) walk = hall.get(walk.id);
     }
     arena.setWorlds(worlds);
@@ -273,13 +276,15 @@ export function createWorld(options: WorldOptions) {
   let walk: Stop | null = null;
   /** On the way out through the window. */
   let leaving = false;
-  /** Someone who walks about the control room: where they stand, which way they look, and where they are going. */
-  const roam = { at: new THREE.Vector3(), yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, goal: null as THREE.Vector3 | null, stuck: 0 };
+  /** Someone who walks about the facility: where they stand, which way they look, and where they are going, point by point. */
+  const roam = { at: new THREE.Vector3(), yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, goal: [] as THREE.Vector3[], stuck: 0, level: 0, page: "", near: true };
+  /** The stick on a touch screen: aside and ahead. */
+  const stick = { x: 0, y: 0 };
   const keys = new Set<string>();
   const orbit = { yaw: 0.35, pitch: 0.16, dist: 82, turn: 0.35, tilt: 0.16, reach: 82 };
   const centre = new THREE.Vector3();
   const whole = { reach: 82, middle: -4, wide: 60 };
-  let trip: { from: THREE.Vector3; look: THREE.Vector3; k: number; seconds: number; slow?: boolean; ahead?: boolean; into?: Entry; path?: THREE.CatmullRomCurve3 } | null = null;
+  let trip: { from: THREE.Vector3; look: THREE.Vector3; k: number; seconds: number; slow?: boolean; into?: Entry; path?: THREE.CatmullRomCurve3; walk?: THREE.CatmullRomCurve3 } | null = null;
   /** The steps of whoever walks: how far into one, and how much walking there is. */
   let stride = 0;
   let walking = 0;
@@ -364,16 +369,16 @@ export function createWorld(options: WorldOptions) {
     if (stop) {
       // Between the tree and the control room one flies through the window; from anywhere else, a cut.
       const fly = !before && stop.id === "control" && Math.cos(orbit.yaw) > 0.3 && !trip;
-      const steps = before ? hall.order(stop.id) - hall.order(before.id) : 0;
-      trip = calm || !(before || fly) ? null : { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: before ? clamp(1.8 + Math.abs(steps) * 1.5, 3.1, 7) : 3.4, slow: true, ahead: steps > 0 };
+      const path = before && !calm ? new THREE.CatmullRomCurve3(hall.route(camera.position, stop.eye), false, "centripetal") : undefined;
+      // A brisk walk, but no one has to wait long for a room that is far away.
+      trip = calm || !(before || fly) ? null : { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: path ? clamp(path.getLength() / 8, 2.6, 9) : 3.4, slow: true, walk: path };
       if (!before && !fly && !calm && !wormhole.busy()) flash = 0.9;
       if (before?.id === "home") sound.smash(0.35);
       walk = stop;
       focused = null;
       leaving = false;
       phase = "map";
-      if (trip && before && CONTROL.includes(before.id) && CONTROL.includes(stop.id)) Object.assign(trip, { ahead: false, seconds: 3.2 });
-      if (stop.id === "control") settle(stop);
+      if (stop.id !== "home") settle(stop);
       return;
     }
     walk = null;
@@ -435,50 +440,79 @@ export function createWorld(options: WorldOptions) {
     if (calm) Object.assign(orbit, { yaw: orbit.turn, pitch: orbit.tilt, dist: orbit.reach });
     sound.travel();
   }
-  /** Someone who comes into the control room stands still at first, and looks out of the window. */
+  /** Someone who comes into a room stands still at first, and looks at what is there to see. */
   function settle(stop: Stop) {
     const way = towards.subVectors(stop.look, stop.eye);
     roam.at.copy(stop.eye);
     roam.yaw = roam.toYaw = Math.atan2(way.x, -way.z);
     roam.pitch = roam.toPitch = Math.atan2(way.y, Math.hypot(way.x, way.z));
-    roam.goal = null;
+    Object.assign(roam, { goal: [], page: stop.id, near: true, level: Math.round((stop.eye.y - 2.3 - hall.group.position.y) / 6.4) });
     keys.clear();
   }
-  const roaming = () => walk?.id === "control" && !trip && map.visible && phase === "map";
-  /** On foot through the control room, by key or towards the spot that was clicked. */
+  const roaming = () => !!walk && walk.id !== "home" && !trip && map.visible && phase === "map";
+  /** On foot through the facility, by key, by stick, or towards the spot that was clicked. */
   function wander(dt: number) {
     roam.yaw = calm ? roam.toYaw : ease(roam.yaw, roam.toYaw, 9, dt);
     roam.pitch = calm ? roam.toPitch : ease(roam.pitch, roam.toPitch, 9, dt);
     const on = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
-    const ahead = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown");
-    const aside = on("KeyD") - on("KeyA");
+    const ahead = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown") + stick.y;
+    const aside = on("KeyD") - on("KeyA") + stick.x;
     let pace = 0;
     onward.set(0, 0, 0);
     if (ahead || aside) {
-      roam.goal = null;
-      onward.set(Math.sin(roam.yaw) * ahead + Math.cos(roam.yaw) * aside, 0, -Math.cos(roam.yaw) * ahead + Math.sin(roam.yaw) * aside).normalize();
-      pace = 1;
-    } else if (roam.goal) {
-      onward.subVectors(roam.goal, roam.at).setY(0);
+      roam.goal = [];
+      onward.set(Math.sin(roam.yaw) * ahead + Math.cos(roam.yaw) * aside, 0, -Math.cos(roam.yaw) * ahead + Math.sin(roam.yaw) * aside);
+      pace = Math.min(1, onward.length()) * (on("ShiftLeft", "ShiftRight") ? 1.7 : 1);
+      onward.normalize();
+    } else if (roam.goal.length) {
+      const next = roam.goal[0];
+      onward.subVectors(next, roam.at).setY(0);
       const left = onward.length();
       onward.normalize();
       if (calm) {
-        roam.at.x = roam.goal.x;
-        roam.at.z = roam.goal.z;
-        hall.keep(roam.at);
-        roam.goal = null;
-      } else if (left < 0.15 || roam.stuck > 0.4) roam.goal = null;
-      else pace = Math.min(1, left / 0.9);
+        roam.at.copy(roam.goal.at(-1)!);
+        hall.stand(roam.at);
+        roam.goal = [];
+      } else if (left < (roam.goal.length > 1 ? 0.8 : 0.15)) roam.goal.shift();
+      else if (roam.stuck > 0.6) roam.goal = [];
+      else {
+        const last = roam.goal.length === 1;
+        pace = last ? Math.min(1, left / 0.9) : 1.35;
+        // On a longer way the eyes follow it.
+        if (!last && !grip) {
+          const want = Math.atan2(onward.x, -onward.z);
+          roam.toYaw += Math.atan2(Math.sin(want - roam.toYaw), Math.cos(want - roam.toYaw)) * (1 - Math.exp(-2.4 * dt));
+          roam.toPitch = ease(roam.toPitch, 0, 2, dt);
+        }
+      }
     }
-    walking = ease(walking, pace, 7, dt);
+    walking = ease(walking, Math.min(1, pace), 7, dt);
     if (pace) {
       const [x, z] = [roam.at.x, roam.at.z];
-      roam.at.addScaledVector(onward, dt * 3.6 * (calm ? 1 : Math.max(0.15, walking)) * pace);
-      hall.keep(roam.at);
-      roam.stuck = Math.hypot(roam.at.x - x, roam.at.z - z) < dt * 0.4 ? roam.stuck + dt : 0;
+      // In small steps, so that nobody falls through a stair.
+      const far = dt * 5 * (calm ? 1 : Math.max(0.15, walking)) * pace;
+      const parts = Math.ceil(far / 0.3);
+      for (let i = 0; i < parts; i++) {
+        roam.at.addScaledVector(onward, far / parts);
+        place(hall.stand(roam.at));
+      }
+      roam.stuck = Math.hypot(roam.at.x - x, roam.at.z - z) < dt * 0.6 ? roam.stuck + dt : 0;
     }
+    // On the stairs the head follows the feet softly.
     eye.copy(roam.at);
+    if (!calm && Math.abs(camera.position.y - eye.y) < 2) eye.y = ease(camera.position.y, eye.y, 14, dt);
     look.set(Math.sin(roam.yaw) * Math.cos(roam.pitch), Math.sin(roam.pitch), -Math.cos(roam.yaw) * Math.cos(roam.pitch)).multiplyScalar(12).add(eye);
+  }
+  /** Tells the page where the visitor is: in which room, and whether what it shows is close enough to read about. */
+  function place(at: ReturnType<typeof hall.stand>) {
+    roam.level = at.level;
+    const close = hall.all().filter((s) => s.room === at.room && s.eye.distanceTo(roam.at) < 3.4);
+    const stop = close.find((s) => s.id === roam.page) ?? close[0] ?? hall.get(at.page);
+    const near = close.length > 0;
+    if (!stop || (roam.page === stop.id && roam.near === near)) return;
+    walk = stop;
+    Object.assign(roam, { page: stop.id, near });
+    options.onRoom(stop.id, near);
   }
   const byId = (id: string) => entries.find((e) => e.world.id === id) ?? null;
 
@@ -502,20 +536,35 @@ export function createWorld(options: WorldOptions) {
     }
     return best;
   };
-  /** The desk under the pointer, or the window. */
+  /** The desk or the doorway under the pointer. */
   const aimed = (e: PointerEvent) => {
     pointer.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
     ray.setFromCamera(pointer, camera);
+    if (walk?.room !== "control") {
+      for (const d of hall.doors(roam.level)) if (spot.subVectors(d.at, ray.ray.origin).dot(ray.ray.direction) > 0.3 && ray.ray.distanceToPoint(d.at) < (d.id === "lift" ? 1.4 : 1.9) && spot.length() < 27) return d.id;
+      return null;
+    }
     for (const d of hall.desks()) if (ray.ray.distanceToPoint(spot.copy(d.at).setY(d.at.y - 1.7)) < 1.9) return d.id;
     return null;
   };
-  /** Where on the floor the pointer is. */
-  const floorAt = () => {
-    const { origin, direction } = ray.ray;
-    if (direction.y > -0.03) return null;
-    return origin.clone().addScaledVector(direction, Math.min(16, (origin.y - hall.group.position.y) / -direction.y));
+  /** The way to where the pointer is on a floor, on this one or on another. */
+  const wayTo = () => {
+    const to = hall.tap(ray.ray.origin, ray.ray.direction);
+    return to ? hall.route(roam.at, to).slice(1) : [];
   };
-  const KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown"];
+  /** Up one floor, or from the top down to the first. */
+  function ride() {
+    roam.at.copy(hall.lift((roam.level + 1) % 3));
+    roam.goal = [];
+    // Out of the lift, with the atrium ahead
+    roam.yaw = roam.toYaw = Math.PI * 0.75;
+    roam.pitch = roam.toPitch = 0;
+    camera.position.copy(roam.at);
+    place(hall.stand(roam.at));
+    flash = calm ? 0 : 0.8;
+    sound.seal(1);
+  }
+  const KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ShiftLeft", "ShiftRight"];
   const onKey = (e: KeyboardEvent) => {
     if (e.type === "keyup") return void keys.delete(e.code);
     if (!roaming() || !KEYS.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
@@ -556,8 +605,9 @@ export function createWorld(options: WorldOptions) {
     if (walk) {
       if (!roaming()) return;
       const desk = aimed(e);
-      if (desk) options.onDesk(desk);
-      else roam.goal = floorAt();
+      if (desk === "lift") ride();
+      else if (desk) options.onDesk(desk);
+      else roam.goal = wayTo();
       roam.stuck = 0;
       return;
     }
@@ -594,6 +644,8 @@ export function createWorld(options: WorldOptions) {
   const taken: { x: number; y: number }[] = [];
   const onward = new THREE.Vector3();
   const turned = new THREE.Vector3();
+  /** The last way someone went, for eyes that look ahead. */
+  const ahead = new THREE.Vector3(0, 0, -1);
   /** Puts a name next to its place if there is room for it, clear of the other names and of the words of a page. */
   function sign(id: string, at: THREE.Vector3, wanted: boolean, beside: boolean) {
     let show = wanted;
@@ -601,7 +653,7 @@ export function createWorld(options: WorldOptions) {
       spot.copy(at).project(camera);
       const x = ((spot.x + 1) / 2) * wide;
       const y = ((1 - spot.y) / 2) * high;
-      const free = beside ? (tall ? y < high * 0.4 : x > wide * 0.5 && x < wide - 90 && y < high - 50) : y < high - (wide < 900 ? 190 : 100);
+      const free = beside ? (tall ? y < high * 0.4 && x > 78 && x < wide - 78 : x > wide * 0.5 && x < wide - 90 && y < high - 50) : y < high - (wide < 900 ? 190 : 100);
       show = spot.z < 1 && free && y > 70 && !taken.some((t) => Math.abs(t.x - x) < (tall || beside ? 105 : 150) && Math.abs(t.y - y) < (beside ? 52 : tall ? 62 : 38));
       if (show) taken.push({ x, y });
     }
@@ -691,19 +743,25 @@ export function createWorld(options: WorldOptions) {
         trip.path.getPoint(lerp(trip.k, k, 0.6), eye);
         // Light runs up the vines as the visitor comes near.
         tree.uniforms.surge.value = trip.k * 2.1 - 0.75;
-      } else eye.lerpVectors(trip.from, eye, k);
+      } else if (trip.walk) trip.walk.getPointAt(Math.min(1, k), eye);
+      else eye.lerpVectors(trip.from, eye, k);
       if (trip.slow) {
         // On foot: a step for each stretch of floor, and never faster than a brisk walk.
-        const pace = clamp((trip.from.distanceTo(walk?.eye ?? eye) * (k - smooth(before))) / Math.max(dt, 0.001) / 3, 0, 1);
+        const pace = clamp(((trip.walk?.getLength() ?? trip.from.distanceTo(walk?.eye ?? eye)) * (k - smooth(before))) / Math.max(dt, 0.001) / 3, 0, 1);
         walking = ease(walking, pace, 5, dt);
       }
       if (trip.into) {
         // The way is its own.
-      } else if (trip.ahead) {
-        // Eyes on the way ahead, then on the next display.
-        onward.set(0, eye.y, eye.z - 16);
-        turned.lerpVectors(trip.look, onward, Math.min(1, k * 2.4));
-        look.lerpVectors(turned, look, smooth(clamp(trip.k * 1.8 - 0.8, 0, 1)));
+      } else if (trip.walk) {
+        // Eyes on the way ahead, then on what the room is about.
+        const long = trip.walk.getLength();
+        trip.walk.getPointAt(Math.min(1, k + 5.5 / long), onward);
+        onward.sub(eye);
+        const flat = Math.hypot(onward.x, onward.z);
+        if (flat > 1.5) ahead.set(onward.x / flat, (onward.y / flat) * 0.6, onward.z / flat);
+        onward.copy(eye).addScaledVector(ahead, 12);
+        turned.lerpVectors(towards.subVectors(trip.look, trip.from).setLength(12).add(eye), onward, smooth(Math.min(1, trip.k * 5)));
+        look.lerpVectors(turned, look, smooth(clamp((k * long - long + 9) / 8, 0, 1)));
       } else look.lerpVectors(trip.look, look, smooth(Math.min(1, trip.k * 1.5)));
       if (!trip.into) rush = trip.slow ? 0 : Math.sin(trip.k * Math.PI) ** 2;
       if (trip.k === 1 && trip.into) {
@@ -715,6 +773,7 @@ export function createWorld(options: WorldOptions) {
         trip = null;
         leaving = false;
         if (focused) sound.arrive();
+        if (walk && walk.id !== "home") camera.position.copy(eye);
       }
     }
     else if (wormhole.inside()) rush = 0.7;
@@ -743,10 +802,10 @@ export function createWorld(options: WorldOptions) {
 
     taken.length = 0;
     // The names of the pages first, then of the worlds, nearest first, as far as there is room.
-    const about = roaming();
+    const about = roaming() && walk?.room === "control";
     for (const d of hall.desks()) sign(`@${d.id}`, d.at, about, false);
     sign("@projects", hall.window(), about, false);
-    for (const stop of hall.all()) stop.marks.forEach((at, i) => sign(`@${stop.id}/${i}`, at, walk === stop && !trip, true));
+    for (const stop of hall.all()) stop.marks.forEach((at, i) => sign(`@${stop.id}/${i}`, at, walk === stop && !trip && roam.near, true));
     const near = [...entries].sort((a, b) => a.at.distanceTo(eye) - b.at.distanceTo(eye));
     for (const e of near) {
       sign(e.world.id, e.at, e.want !== null && !focused && !walk && !trip, false);
@@ -986,6 +1045,8 @@ export function createWorld(options: WorldOptions) {
     if (fusing) sound.play("fusion", clamp(falling / FUSION_SECONDS, 0, 1));
     else if (phase === "battle") sound.play(arena.state.fallen ? "tree" : "battle", arena.state.charge);
     else if (outside && !walk && !leaving) sound.play("tree");
+    // A soft tune of the seventies plays from behind the door to the control room.
+    else if (outside && walk && walk.room !== "control") sound.play("lounge", hall.opened());
     else if (outside || phase === "city") sound.play("hall");
     else sound.play(won ? "tree" : inSpace ? "space" : "city", near);
     if (fusing) drawFusion(dt, time);
@@ -996,7 +1057,7 @@ export function createWorld(options: WorldOptions) {
     else drawCollision(dt, time);
 
     // Words stand on the left, so a world stands to the right of them; on a phone, above.
-    const beside = focused || (walk && walk.id !== "control" && walk.id !== "lobby");
+    const beside = focused || (walk && (walk.id === "home" || (roam.near && !ROOMS.includes(walk.id as PageId))));
     shift.x = ease(shift.x, beside && !tall ? 0.17 : 0, 2.5, dt);
     shift.y = ease(shift.y, beside && tall && walk?.id !== "home" ? 0.2 : 0, 2.5, dt);
     camera.fov = (collision.group.visible ? lens : tall ? 62 : 46) + warp * 34;
@@ -1020,7 +1081,7 @@ export function createWorld(options: WorldOptions) {
     // Inside a wormhole the picture stays sharp, so its fine threads can be seen.
     u.warp.value = warp * (wormhole.mesh.visible ? 0.2 : 1);
     // Black and amber at the door and in the battle. The rooms and the open sky keep their own colours.
-    const mood = walk ? (walk.id === "home" ? 0.3 : CONTROL.includes(walk.id) ? 0.06 : 0.12) : phase === "battle" ? 0.04 : outside ? 0.05 : 0.14;
+    const mood = walk ? (walk.id === "home" ? 0.3 : CONTROL.includes(walk.id) ? 0.06 : 0.05) : phase === "battle" ? 0.04 : outside ? 0.05 : 0.14;
     noir = calm ? mood : ease(noir, mood, 2, dt);
     u.noir.value = noir;
     u.flash.value = Math.min(1, flash) ** 1.5;
@@ -1028,7 +1089,7 @@ export function createWorld(options: WorldOptions) {
     u.time.value = time % 97;
     u.grade.value.copy(grade);
     // The windows and fires of the collision are bright enough to need far less glow.
-    bloom.strength = inSpace ? 0.08 : colliding ? 0.13 : fusing ? 0.16 : 0.55;
+    bloom.strength = inSpace ? 0.08 : colliding ? 0.13 : fusing ? 0.16 : walk && walk.id !== "home" ? 0.24 : 0.55;
     bloom.threshold = colliding || fusing ? 1.1 : 0.72;
     // Deep in the wormhole the rest of space is hidden, so it is not drawn.
     if (wormhole.covers()) camera.layers.set(1);
@@ -1156,7 +1217,7 @@ export function createWorld(options: WorldOptions) {
       if (map.visible && phase !== "fusion") return focused || walk ? goTo(null) : undefined;
       leaveFor(toMap);
     },
-    /** To a page: a display in the corridor, the control room, or a desk in it. */
+    /** To a page: a room of the facility, the control room, or a desk in it. */
     visitPlace(id: string) {
       wantGrade.set(0xffffff);
       if (map.visible && phase !== "fusion") return goTo(null, id);
@@ -1165,7 +1226,7 @@ export function createWorld(options: WorldOptions) {
         goTo(null, id);
       });
     },
-    /** The displays of the corridor, how many lights each carries, and what the monitors show. Set it before the universes. */
+    /** The displays in the rooms, how many lights each carries, and what the monitors show. Set it before the universes. */
     setDisplays(pages: string[], value: Counts, figures: Reading[], written: Papers) {
       papers = written;
       readings = figures;
@@ -1306,6 +1367,8 @@ export function createWorld(options: WorldOptions) {
     /** Calm: nothing moves until the visitor moves it. */
     setCalm: (value: boolean) => void (calm = value),
     setSound: sound.setOn,
+    /** The stick of a touch screen, from -1 to 1 either way. */
+    setStick: (x: number, y: number) => void Object.assign(stick, { x, y }),
     stepBack: sound.stepBack,
     pause(value: boolean) {
       if (failed) return;

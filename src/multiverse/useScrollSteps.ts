@@ -55,7 +55,8 @@ export function useScrollSteps(onStep: (by: 1 | -1) => void) {
     let touch: { x: number; y: number; id: number; up: boolean; down: boolean } | null = null;
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      touch = e.touches.length > 1 || isInDialog(e.target) ? null : { x: t.clientX, y: t.clientY, id: t.identifier, down: canScroll(e.target, 1), up: canScroll(e.target, -1) };
+      const steering = e.target instanceof Element && !!e.target.closest(".mv-stick");
+      touch = e.touches.length > 1 || steering || isInDialog(e.target) ? null : { x: t.clientX, y: t.clientY, id: t.identifier, down: canScroll(e.target, 1), up: canScroll(e.target, -1) };
     };
     const onEnd = (e: TouchEvent) => {
       const t = [...e.changedTouches].find((c) => c.identifier === touch?.id);

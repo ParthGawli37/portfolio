@@ -75,6 +75,10 @@ html[data-calm] .gd-body {
   scrollbar-width: thin;
   overflow: auto;
 }
+.gd-text b {
+  display: block;
+  color: #ffc56c;
+}
 .gd-offers {
   display: flex;
   flex-wrap: wrap;
@@ -209,7 +213,7 @@ html[data-calm] .gd-body {
   }
   .gd-text {
     font-size: 1rem;
-    max-height: 9rem;
+    max-height: 11.4rem;
   }
   /* On a tour there is no field to type in, so the words have more room. */
   .gd-talk:not(:has(form)) .gd-text {

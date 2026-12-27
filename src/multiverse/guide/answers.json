@@ -698,7 +698,7 @@
     "quick overview of everything",
     "give me a quick walk through"
    ],
-   "say": "Gladly. There is a short tour of one minute, and a long one of about four minutes, room by room. Which one would you like?",
+   "say": "Gladly. The quick tour takes one minute. The full tour visits every room and every project, and takes about ten minutes. You can also see only the projects. Which one would you like?",
    "mood": "happy",
    "go": "tour"
   },
@@ -873,7 +873,7 @@
     "is there a human behind you",
     "what's your name"
    ],
-   "say": "I am the guide of this site. My voice is computer made and my answers were written beforehand. I know Parth, the projects and this place, and nothing else.",
+   "say": "I am the guide of this site. My voice is computer made, and my answers were written beforehand. I know Parth, every project and every room in here, and nothing else.",
    "mood": "happy",
    "go": null
   },
@@ -942,27 +942,53 @@
   }
  ],
  "lines": {
-  "welcome": "Hi, I am your guide. Ask me about Parth, the projects or this place. Or take the tour with me.",
+  "welcome": "Hi, I am your guide. I can explain every project and every room. Ask me anything about Parth or this place, or take a tour with me.",
   "off": "That is outside my universe. I only know Parth, the projects and this site. Shall I show you one of those?",
   "unsure": "I am not sure I understood. Did you mean one of these?",
   "found": "Yes, that is one of Parth's projects. Here it is.",
   "tour": "Here we go. You can stop the tour at any time.",
   "end": "That was the tour. The contact desk is right here, and I stay with you if you have questions.",
-  "long": "Welcome to the long tour. You can pause it, skip a stop, or end it at any time.",
-  "played": "That was the long tour. If you want to play now, stop two worlds from colliding, or face Lord Regression in battle. Or read the resume. I stay with you if you have questions.",
-  "plain": "That was the long tour of this page. There is more to see in the multiverse: the corridor, the tree of projects, and a battle. Shall we go in?"
+  "long": "Welcome to the full tour. First we walk through all the rooms, and then we visit every single project. You can pause it, skip a stop, or end it at any time.",
+  "played": "That was the full tour. If you want to play now, stop two worlds from colliding, or face Lord Regression in battle. Or read the resume. I stay with you if you have questions.",
+  "plain": "That was the full tour of this page. There is more to see in the multiverse: a building with three floors, the tree of projects, and a battle. Shall we go in?",
+  "greet": "Welcome inside. I am your guide, and I know every room and every project in here. Would you like the quick tour, or the full tour? Or look around by yourself, and call me when you want something explained.",
+  "earths": "Here we go, from the oldest project to the newest. You can pause, skip one, or stop at any time."
  },
  "long": [
   {
    "id": "lobby",
    "go": "lobby",
    "only": "journey",
-   "say": "This is the lobby. The motto on the bronze door says that nothing ships untested, and that is the idea of the whole place. In the corridor ahead, each display holds one part of Parth's story."
+   "say": "This is the reception. The motto on the bronze door says that nothing ships untested, and that is the idea of the whole place. There are three floors. Walk where you like, or tap on a spot and you go there."
+  },
+  {
+   "id": "atrium",
+   "go": "atrium",
+   "only": "journey",
+   "say": "The atrium joins all three floors. Down here are the lounge and the cafe. One floor up, the office and the archive. At the top, the engine room, the gallery and the control room. Take the stairs, or the lift."
+  },
+  {
+   "id": "cafe",
+   "go": "cafe",
+   "only": "journey",
+   "say": "This is the cafe, where the staff take a break. There is nothing to read here. But do look out of the window: the city goes on for as far as you can see."
+  },
+  {
+   "id": "lounge",
+   "go": "about",
+   "only": "journey",
+   "say": "This is the lounge, the place to sit down and get to know Parth. The portrait on the wall is a real photo."
   },
   {
    "id": "about",
    "go": "about",
    "say": "Parth Gawli is a QA automation engineer in Mumbai. It began with software testing: designing test strategies and building automation frameworks. Now Parth is learning more software engineering, and exploring how AI can help with testing."
+  },
+  {
+   "id": "office",
+   "go": "experience",
+   "only": "journey",
+   "say": "This is the office. The people here are busy all day, and the display tells you about the work that Parth does."
   },
   {
    "id": "work",
@@ -975,9 +1001,21 @@
    "say": "Before that came training at IT Vedant, from December 2025 to July 2026. More than 180 hours, from manual testing and API testing to Selenium, building frameworks, and connecting them to Jenkins."
   },
   {
+   "id": "archive",
+   "go": "education",
+   "only": "journey",
+   "say": "This is the archive. Someone always has to keep the files in order. This is where you find out what Parth studied."
+  },
+  {
    "id": "education",
    "go": "education",
    "say": "Parth's field of study is computer engineering. First a diploma, finished in 2022. Then a bachelor's degree at the University of Mumbai, listed as expected in 2026."
+  },
+  {
+   "id": "engine",
+   "go": "skills",
+   "only": "journey",
+   "say": "This is the engine room. The machines in here keep the whole building running, the way these skills keep Parth's tests running."
   },
   {
    "id": "automation",
@@ -990,6 +1028,12 @@
    "say": "Testing by hand is here too: functional, regression, smoke, sanity, exploratory and user acceptance testing. Parth also lists basic Python, basic MySQL, Git and Agile Scrum."
   },
   {
+   "id": "gallery",
+   "go": "certificates",
+   "only": "journey",
+   "say": "And this is the gallery, a quiet room for the certificates."
+  },
+  {
    "id": "certificates",
    "go": "certificates",
    "say": "There are eight certificates. One is Master in Software Testing with AI, from IT Vedant. Four are from IBM, on subjects like test driven development and SQL. Three are from Udemy, on Python and AI. Click on one to open it."
@@ -998,48 +1042,54 @@
    "id": "control",
    "go": "control",
    "only": "journey",
-   "say": "This is the control room. The monitors show figures from GitHub and from the resume. The LinkedIn desk and the contact desk are here too. And far behind them, you can already see the tree."
+   "say": "This is the control room. The monitors show figures from GitHub and from the resume. The LinkedIn desk and the contact desk are here too. And far behind the window, you can already see the tree."
+  },
+  {
+   "id": "linkedin",
+   "go": "linkedin",
+   "say": "This is the LinkedIn desk. From here you can open Parth's profile."
   },
   {
    "id": "tree",
    "go": "projects",
    "only": "journey",
-   "say": "And this is the tree. Every star is a public project on GitHub. When Parth starts a new one, the tree grows a new branch by itself. Let us visit six of them."
-  },
-  {
-   "id": "orangehrm",
-   "go": "project:proj-orangehrm",
-   "say": "The OrangeHRM framework tests eight modules of an HR system, with more than 120 test cases. The test data comes from Excel, the scenarios are written with Cucumber, and Jenkins runs them."
-  },
-  {
-   "id": "district",
-   "go": "project:proj-district",
-   "say": "The District framework is for an event booking app. It follows a visitor from the login, to the search, to the confirmed booking. It is built with Selenium, TestNG, Maven and Jenkins."
-  },
-  {
-   "id": "amazon",
-   "go": "project:proj-amazon",
-   "say": "The Amazon framework follows a shopper: search for a product, and put it in the cart. The scenarios read like plain sentences, and Parth is still adding checks and better reports."
-  },
-  {
-   "id": "fakestore",
-   "go": "repo:FakeStore-API-Automation",
-   "say": "Not every test needs a browser. This project tests the FakeStore API directly, with REST Assured."
-  },
-  {
-   "id": "docintel",
-   "go": "repo:docintel-platform",
-   "say": "DocIntel is a platform written in Python, for building AI assistants that answer from your own documents."
-  },
-  {
-   "id": "sentinel",
-   "go": "repo:Sentinel",
-   "say": "Sentinel is one of the newest projects: an agentic system for quality assurance, also written in Python. Here, testing and AI come together."
+   "say": "And this is the tree. Every star on it is a public project on GitHub, and behind every star there is an earth. When Parth starts a new project, the tree grows a new branch by itself."
   },
   {
    "id": "contact",
    "go": "contact",
    "say": "Last, the contact desk. Parth is open to QA automation, SDET and software testing roles. You can write an email, call, or find Parth on GitHub and LinkedIn."
   }
- ]
+ ],
+ "worlds": {
+  "AI-Automation-Chatbot3.0": "This is the oldest project here, begun in 2023: a voice assistant for Windows, written in Python. You talk to it, and it opens programs, searches the web, sets an alarm, takes a screenshot, or tells you a joke.",
+  "Pong-game": "This is Pong, the classic game for two players, written in Python. One player uses the arrow keys, the other W and S. The ball, the paddles and the score board are each a class of their own, which keeps the code easy to follow.",
+  "ITV_Java-Programing": "Here Parth learned Java from the ground up. About fifty small programs: loops and arrays, classes and inheritance, collections, files, regular expressions and lambdas. The later test frameworks are written in the same language.",
+  "Java-Automation-ITV": "These are the first steps with Selenium, one lesson in each file. How to wait until a page is ready, in three different ways. How to deal with alerts, frames and several tabs. And how to read a table that keeps changing.",
+  "Java-ITV-TestNG-Pract": "This is practice with TestNG, the tool that decides which tests run, and in what order. There are groups for smoke and regression tests, priorities, test data from outside, and a listener that runs a failed test again.",
+  "ITV-Maven-District": "This is the first full framework for District, a booking site for films and events. It is built with Maven and page objects, so each page of the site has its own class. It searches for a film and checks the result, with logs, screenshots and reports.",
+  "ITV-BR703-Maven-District": "This is the second version of the District framework. The idea is the same: search for a film, and check that the right one is found. New is the Jenkins file, so that a build server can run the tests without anyone sitting there.",
+  "ITV-Maven-APItest": "These tests need no browser. They talk directly to a practice shop on the web, the Fake Store API. One test is a chain: get the products, pick one, change it, and delete it. Others do the same kind of thing with shopping carts.",
+  "ITV-Maven-BDD-BR703": "This is the District framework at its most complete. The scenarios are plain sentences: search for a film in Mumbai, choose a date, a theatre and a show time, and find two seats side by side. Jenkins can run it on weekday nights, in Chrome, Edge or Firefox.",
+  "Amazon-Automation-Framework": "This is the first Amazon framework. It follows one shopper: search for a laptop, open the first result, put it in the cart, and go on to buy it. Shop pages change all the time, so it waits carefully, tries again when needed, and takes screenshots.",
+  "Dual-Persona-AI-Interaction-System": "This one is called LECH, an assistant with two personalities that never mix. One is analytical, and turns confusion into clear next steps. The other is calm and friendly, and helps you to practise real conversation. It is written in Python.",
+  "AmazonAutomationFramework": "This is the newer Amazon framework. It goes from the search to the cart and on to the checkout. It also tries the awkward cases: a search that finds nothing, and a visitor who clicks on add to cart five times in a row.",
+  "Orangehrm-Automation": "This is the largest of the test frameworks. It tests OrangeHRM, a system for human resources, in eight modules from login to recruitment. A workbook with 120 written test cases drives it. There are Cucumber scenarios, a defect list, and Jenkins to run it all.",
+  "FakeStore-API-Automation": "This project tests the FakeStore API from every side: products, users and shopping carts. Each of them is created, read, changed and deleted, and then come the negative tests. It checks the status codes, the contents and the response times, with REST Assured.",
+  "portfolio": "This is the place you are in right now. The project holds the whole site: the rooms, the tree, the battle, and me. It is written in TypeScript, with React and three.js.",
+  "docintel-platform": "DocIntel lets you ask questions about your own documents. It reads PDFs, Word files, slides, tables and web pages, finds the passages that fit, and answers with its sources. A new subject needs only a new configuration, and no new code.",
+  "animesense": "This is the first upload of AnimeSense, a browser extension that recommends anime. You tell it which genres, themes and stories you like, and it builds a profile of your taste. The profile stays on your own computer.",
+  "Anime-Sense": "This is AnimeSense, a browser extension that finds the next anime for you. It learns from what you rate, finish and skip, keeps the suggestions varied, and tells you why it picked each one. There is no account, and no tracking.",
+  "forge": "Forge is a platform for managing tests: test cases, test runs, defects and reports, all in one place. It has an assistant of its own that knows about testing, and that asks before it writes anything. More than seven hundred automatic tests watch over Forge itself.",
+  "Sentinel": "Sentinel is a testing agent that lives in the terminal. You give it a task in plain language, and it drives the browser for you. It asks before it does anything risky, and it keeps evidence for every finding. It is still in early development.",
+  "live-ai-companion": "This one is called TalkVerse, a chat app with many AI personalities. They text like people, they remember you, and you can even call them. When one free AI service is busy, it switches to the next one, or to a model on your own computer."
+ },
+ "names": {
+  "live-ai-companion": "talkverse companion",
+  "Dual-Persona-AI-Interaction-System": "lech persona",
+  "Anime-Sense": "anime animesense",
+  "AI-Automation-Chatbot3.0": "assistant chatbot",
+  "docintel-platform": "rag",
+  "ITV_Java-Programing": "programming basics"
+ }
 }

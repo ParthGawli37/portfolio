@@ -1,10 +1,11 @@
 /**
  * The music. One short theme runs through the whole story, played by other
  * instruments in every place: bells in the halls, a choir under the tree,
- * strings while the worlds close in, brass and drums in the fight.
+ * strings while the worlds close in, brass and drums in the fight. In the
+ * facility a tune of its own plays, soft and slow, as from a radio in 1974.
  */
 
-export type Mood = "still" | "hall" | "tree" | "city" | "space" | "fusion" | "battle";
+export type Mood = "still" | "lounge" | "hall" | "tree" | "city" | "space" | "fusion" | "battle";
 
 interface Scene {
   /** Beats a minute. */
@@ -21,7 +22,7 @@ interface Scene {
 }
 
 const [Em, C, G, D, Am, Bm, F, B] = [[0, 7, 15], [-4, 12, 15], [3, 10, 19], [-2, 14, 17], [5, 12, 20], [7, 14, 22], [1, 8, 17], [7, 11, 18]];
-const SCENES: Record<Exclude<Mood, "still">, Scene> = {
+const SCENES: Record<Exclude<Mood, "still" | "lounge">, Scene> = {
   hall: { pace: 66, chords: [Em, C, G, D], pad: 1.2, bells: 0.8, bass: 0.5 },
   tree: { pace: 58, chords: [C, G, Em, D, C, Am, Em, Bm], pad: 1.2, choir: 1.1, bells: 1.1, bass: 0.6 },
   city: { pace: 96, chords: [Em, Em, F, Em, C, Am, F, B], pad: 0.5, strings: 0.75, drums: 0.45, bass: 0.7 },
@@ -36,6 +37,25 @@ const THEME = [
   [8, 24, 1.5], [9.5, 31, 0.5], [10, 34, 1], [11, 36, 1],
   [12, 35, 1.5], [13.5, 31, 0.5], [14, 30, 2],
 ];
+/** The tune of the facility: 32 bars, with a flute in some and only the electric piano in the others. */
+const LOUNGE = {
+  pace: 80,
+  /** For each bar the bass note, and what the right hand holds. */
+  chords: {
+    G: [15, 31, 34, 38, 41],
+    e: [12, 27, 31, 34, 38],
+    a: [17, 27, 32, 36, 43],
+    D: [10, 32, 36, 38, 43],
+    C: [20, 31, 34, 36, 39],
+    b: [19, 29, 34, 38, 41],
+  } as Record<string, number[]>,
+  bars: "GeaD GeaD CbaD GeaD CbaD CbaD GeaD GeaD".replaceAll(" ", ""),
+  /** When (in quarters), which note, how long. */
+  first: [[1, 46, 1.5], [2.5, 43, 0.5], [3, 41, 1], [4, 39, 1.5], [5.5, 43, 0.5], [6, 38, 2], [8, 44, 1.5], [9.5, 43, 0.5], [10, 41, 1], [11, 48, 1], [12, 46, 3]],
+  second: [[0, 48, 1.5], [1.5, 51, 0.5], [2, 50, 1], [3, 48, 1], [4, 46, 1.5], [5.5, 50, 0.5], [6, 43, 2], [8, 44, 1], [9, 46, 1], [10, 48, 1], [11, 44, 1], [12, 43, 1.5], [13.5, 41, 2.5]],
+  /** Which of the two the flute plays in each group of four bars, if any. */
+  sung: ["first", null, "second", "first", null, "second", "first", null] as const,
+};
 const pitch = (step: number) => 41.2 * 2 ** (step / 12);
 
 export function createScore(ctx: BaseAudioContext, dry: AudioNode, wet: AudioNode, hiss: AudioBuffer, small: boolean) {
@@ -45,10 +65,13 @@ export function createScore(ctx: BaseAudioContext, dry: AudioNode, wet: AudioNod
   let tension = 0;
   const bus = ctx.createGain();
   bus.gain.value = 0;
-  bus.connect(dry);
+  /** Behind a closed door only the low notes are heard. */
+  const wall = ctx.createBiquadFilter();
+  wall.frequency.value = 18000;
+  bus.connect(wall).connect(dry);
   const echo = ctx.createGain();
   echo.gain.value = 0.55;
-  bus.connect(echo).connect(wet);
+  wall.connect(echo).connect(wet);
 
   /** One held or struck sound, with its own filter and place between left and right. */
   function voice(at: number, long: number, loud: number, f: number, o: { type?: OscillatorType; rise?: number; fall?: number; bright?: number; dull?: number; pan?: number; wide?: number; hold?: boolean }) {
@@ -189,10 +212,82 @@ export function createScore(ctx: BaseAudioContext, dry: AudioNode, wet: AudioNod
     else if (scene.bells) for (const [i, w] of [0.5, 2, 3.25].entries()) bell(at + w * beat, pitch(chord[(i + bar) % 3] + 36), 0.026 * scene.bells, [0.6, -0.6, 0.2][i]);
   }
 
+  /** An electric piano: a soft hammer on a tine. It shivers a little from left to right. */
+  function keys(at: number, long: number, f: number, loud: number, pan: number) {
+    const [body, tine, push, tink, g, place] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createGain(), ctx.createGain(), ctx.createGain(), ctx.createStereoPanner()];
+    body.frequency.value = tine.frequency.value = f;
+    push.gain.setValueAtTime(f * 1.5, at);
+    push.gain.exponentialRampToValueAtTime(f * 0.12, at + 0.9);
+    tine.connect(push).connect(body.frequency);
+    const top = ctx.createOscillator();
+    top.frequency.value = f * 7;
+    tink.gain.setValueAtTime(0.09, at);
+    tink.gain.exponentialRampToValueAtTime(0.0005, at + 0.25);
+    top.connect(tink).connect(g);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(loud * 0.25, at + long);
+    g.gain.linearRampToValueAtTime(0, at + long + 0.3);
+    for (let i = 0; i < 8; i++) place.pan.linearRampToValueAtTime(pan + (i % 2 ? 0.25 : -0.25), at + (i + 1) * 0.19);
+    body.connect(g).connect(place).connect(bus);
+    for (const o of [body, tine, top]) {
+      o.start(at);
+      o.stop(at + long + 0.35);
+    }
+  }
+  /** A flute: nearly one pure tone, some breath, and a tremble that comes late. */
+  function flute(at: number, long: number, f: number, loud: number) {
+    const [o, over, g, more] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createGain(), ctx.createGain()];
+    const [sway, depth] = [ctx.createOscillator(), ctx.createGain()];
+    o.type = "triangle";
+    o.frequency.value = f;
+    over.frequency.value = f * 2;
+    more.gain.value = 0.16;
+    sway.frequency.value = 5;
+    depth.gain.setValueAtTime(0, at);
+    depth.gain.linearRampToValueAtTime(f * 0.006, at + Math.min(long, 0.8));
+    sway.connect(depth);
+    depth.connect(o.frequency);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + 0.09);
+    g.gain.setValueAtTime(loud * 0.85, at + long * 0.8);
+    g.gain.linearRampToValueAtTime(0, at + long + 0.08);
+    o.connect(g);
+    over.connect(more).connect(g);
+    g.connect(bus);
+    for (const w of [o, over, sway]) {
+      w.start(at);
+      w.stop(at + long + 0.12);
+    }
+    tap(at, loud * 0.35, Math.min(6000, f * 3), 0.12, 0);
+  }
+  /** One bar of the facility's tune. Off-beats come late, as people play them. */
+  function relax(at: number) {
+    const beat = 60 / LOUNGE.pace;
+    const when = (b: number) => at + (Math.floor(b) + (b % 1 >= 0.5 ? (b % 1) + 0.08 : b % 1)) * beat;
+    const n = bar % LOUNGE.bars.length;
+    const [low, ...hand] = LOUNGE.chords[LOUNGE.bars[n]];
+    const next = LOUNGE.chords[LOUNGE.bars[(n + 1) % LOUNGE.bars.length]][0];
+    for (const [b, long, loud] of n % 2 ? [[0, 1.4, 1], [2.5, 1.3, 0.7]] : [[0, 1.8, 1], [1.5, 0.4, 0.45], [2, 1.7, 0.7]])
+      hand.forEach((s, i) => keys(when(b) + i * 0.012, long * beat, pitch(s), 0.024 * loud, (i - 1.5) * 0.16));
+    // A round bass that leans into the next bar
+    for (const [b, s, long, loud] of [[0, low, 1.4, 1], [1.5, low + 7, 0.45, 0.6], [2, low, 1.3, 0.85], [3.5, next + (next > low ? -2 : 2), 0.45, 0.6]]) voice(when(b), long * beat, 0.1 * loud, pitch(s), { type: "triangle", rise: 0.02, bright: 480, dull: 180 });
+    // Brushes
+    for (let b = 0; b < 4; b += 0.5) tap(when(b), b % 2 === 1 ? 0.022 : b % 1 ? 0.006 : 0.011, b % 2 === 1 ? 3200 : 6500, b % 2 === 1 ? 0.2 : 0.07, 0.3);
+    for (const b of [0, 2.5]) voice(when(b), 0.16, 0.05, 62, { bright: 200, dull: 80 });
+    // Strings far behind, and in the bars without a flute a few bells
+    if (!small) hand.slice(1, 4).forEach((s, i) => voice(at, beat * 3, 0.0065, pitch(s + 12), { type: "sawtooth", rise: beat, fall: beat * 1.6, hold: true, bright: 1500, pan: [-0.6, 0, 0.6][i], wide: 6 }));
+    const part = LOUNGE.sung[Math.floor(n / 4)];
+    if (part) {
+      for (const [b, s, long] of LOUNGE[part]) if (Math.floor(b / 4) === n % 4) flute(when(b % 4), long * beat * 0.94, pitch(s), 0.034);
+    } else for (const [i, b] of [1.5, 2.5, 3].entries()) if ((n + i) % 3) bell(when(b), pitch(hand[(n + i) % 4] + 12), 0.011, i % 2 ? 0.5 : -0.5);
+  }
+
   return {
     /** Which place the story is at. It changes with the next bar; from silence it begins at once. */
     play(want: Mood, tight = 0) {
       tension = tight;
+      wall.frequency.setTargetAtTime(want === "lounge" ? 380 * 40 ** Math.min(1, tight) : 18000, ctx.currentTime, 0.25);
       if (want === mood) return;
       mood = want;
       bar = 0;
@@ -204,6 +299,12 @@ export function createScore(ctx: BaseAudioContext, dry: AudioNode, wet: AudioNod
     write(until: number) {
       while (mood !== "still" && next < until) {
         if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+        if (mood === "lounge") {
+          relax(next);
+          next += 240 / LOUNGE.pace;
+          bar++;
+          continue;
+        }
         const scene = SCENES[mood];
         compose(next, scene);
         next += 240 / scene.pace;

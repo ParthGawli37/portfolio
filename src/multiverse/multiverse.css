@@ -23,8 +23,29 @@
   filter: brightness(0.4);
 }
 .mv[data-page] .mv-still {
-  background-image: url("./stills/hall.jpg");
+  background-image: url("./stills/lobby.jpg");
   filter: brightness(0.8);
+}
+.mv[data-page="atrium"] .mv-still {
+  background-image: url("./stills/atrium.jpg");
+}
+.mv[data-page="cafe"] .mv-still {
+  background-image: url("./stills/cafe.jpg");
+}
+.mv[data-page="about"] .mv-still {
+  background-image: url("./stills/about.jpg");
+}
+.mv[data-page="experience"] .mv-still {
+  background-image: url("./stills/experience.jpg");
+}
+.mv[data-page="education"] .mv-still {
+  background-image: url("./stills/education.jpg");
+}
+.mv[data-page="skills"] .mv-still {
+  background-image: url("./stills/skills.jpg");
+}
+.mv[data-page="certificates"] .mv-still {
+  background-image: url("./stills/certificates.jpg");
 }
 .mv[data-page="control"] .mv-still {
   background-image: url("./stills/control.jpg");
@@ -1081,6 +1102,36 @@
   #mv-menu nav button {
     min-height: 3.1rem;
     text-align: left;
+  }
+}
+/* For the thumb, on touch screens. The left corner is free: the guide sits in the right one. */
+.mv-stick {
+  display: none;
+}
+@media (pointer: coarse) {
+  .mv-stick {
+    position: absolute;
+    z-index: 4;
+    left: var(--edge);
+    bottom: 17rem;
+    display: grid;
+    place-items: center;
+    width: 6.6rem;
+    height: 6.6rem;
+    border: 1px solid rgb(240 180 105 / 0.5);
+    border-radius: 50%;
+    background: rgb(11 7 4 / 0.35);
+    touch-action: none;
+  }
+  .mv-stick span {
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    background: #f0b469;
+    opacity: 0.8;
+  }
+  .mv-stick[data-on] span {
+    opacity: 1;
   }
 }
 .mv-control h2 {
