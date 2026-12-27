@@ -30,6 +30,8 @@ export function createSky(baker: ReturnType<typeof createBaker>, small: boolean)
     /** 1 over the street, 0 in open space. */
     ground: { value: 1 },
     doom: { value: 0 },
+    /** 1 where the doom is a cold one: the blue of a screen that has crashed. */
+    crash: { value: 0 },
     /** 1 where the tree is the only light there is. */
     dark: { value: 0 },
     /** The way from the eye to the tree. */
@@ -45,7 +47,7 @@ export function createSky(baker: ReturnType<typeof createBaker>, small: boolean)
       vertexShader: `varying vec2 at; varying vec3 way; void main() { at = uv; way = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
         varying vec2 at; varying vec3 way;
-        uniform sampler2D gas; uniform sampler2D galaxy; uniform vec3 warm; uniform vec3 cold; uniform vec3 horizon; uniform float ground; uniform float doom; uniform float time; uniform float dark; uniform vec3 lamp;
+        uniform sampler2D gas; uniform sampler2D galaxy; uniform vec3 warm; uniform vec3 cold; uniform vec3 horizon; uniform float ground; uniform float doom; uniform float crash; uniform float time; uniform float dark; uniform vec3 lamp;
         void main() {
           vec3 g = texture2D(gas, at).rgb;
           vec3 drift = texture2D(gas, at * vec2(1.0, 1.0) + vec2(time * 0.002, 0.0)).rgb;
@@ -62,9 +64,10 @@ export function createSky(baker: ReturnType<typeof createBaker>, small: boolean)
           deep += band * band * 0.11;
           c = mix(c, deep, dark);
           vec3 burning = mix(vec3(0.09, 0.004, 0.008), vec3(0.42, 0.025, 0.02), pow(drift.r, 1.4)) + vec3(1.0, 0.35, 0.12) * pow(drift.g, 4.0) * 0.55;
-          c = mix(c, burning, doom * 0.85);
+          vec3 frozen = mix(vec3(0.003, 0.01, 0.026), vec3(0.018, 0.085, 0.15), pow(drift.r, 1.4)) + vec3(0.12, 0.45, 0.62) * pow(drift.g, 4.0) * 0.5;
+          c = mix(c, mix(burning, frozen, crash), doom * 0.85);
           float low = exp(-max(0.0, way.y) * 7.0);
-          c = mix(c, mix(horizon, vec3(0.34, 0.04, 0.02), doom), low * ground);
+          c = mix(c, mix(horizon, mix(vec3(0.34, 0.04, 0.02), vec3(0.045, 0.14, 0.2), crash), doom), low * ground);
           gl_FragColor = vec4(c, 1.0);
         }`,
     }),

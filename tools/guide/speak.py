@@ -1,9 +1,10 @@
-# Speaks every answer of the guide with Kokoro-82M (Apache-2.0), voice af_heart. Usage: speak.py <answers.json> <out> <part> <parts>
+# Speaks every answer and tour stop of the guide with Kokoro-82M (Apache-2.0), voice af_heart. Usage: speak.py <answers.json> <out> <part> <parts> [only these ids]
 import sys,json,re,subprocess,numpy as np,onnxruntime as ort
 from kokoro_onnx import Kokoro
 from kokoro_onnx.tokenizer import Tokenizer
 src,out,k,n=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
-d=json.load(open(src));L=sorted({**{t['id']:t['say'] for t in d['topics']},**{'line-'+a:b for a,b in d['lines'].items()}}.items())[k::n]
+d=json.load(open(src));story=json.load(open(src.replace('answers','story')));L=sorted({**{t['id']:t['say'] for t in d['topics']},**{'line-'+a:b for a,b in d['lines'].items()},**{'long-'+t['id']:t['say'] for t in d['long']},**{'story-'+a:b['say'] for a,b in story.items()}}.items())[k::n]
+if len(sys.argv)>5:L=[x for x in L if x[0] in sys.argv[5:]]
 so=ort.SessionOptions();so.intra_op_num_threads=1
 K=Kokoro.from_session(ort.InferenceSession('/tmp/voice/model/kokoro.onnx',so),'/tmp/voice/model/voices.bin');T=Tokenizer()
 for id,s in L:

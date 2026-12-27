@@ -698,7 +698,7 @@
     "quick overview of everything",
     "give me a quick walk through"
    ],
-   "say": "Gladly. First Parth's story, then the skills, then the three best projects, and last the contact desk.",
+   "say": "Gladly. There is a short tour of one minute, and a long one of about four minutes, room by room. Which one would you like?",
    "mood": "happy",
    "go": "tour"
   },
@@ -947,6 +947,99 @@
   "unsure": "I am not sure I understood. Did you mean one of these?",
   "found": "Yes, that is one of Parth's projects. Here it is.",
   "tour": "Here we go. You can stop the tour at any time.",
-  "end": "That was the tour. The contact desk is right here, and I stay with you if you have questions."
- }
+  "end": "That was the tour. The contact desk is right here, and I stay with you if you have questions.",
+  "long": "Welcome to the long tour. You can pause it, skip a stop, or end it at any time.",
+  "played": "That was the long tour. If you want to play now, stop two worlds from colliding, or face Lord Regression in battle. Or read the resume. I stay with you if you have questions.",
+  "plain": "That was the long tour of this page. There is more to see in the multiverse: the corridor, the tree of projects, and a battle. Shall we go in?"
+ },
+ "long": [
+  {
+   "id": "lobby",
+   "go": "lobby",
+   "only": "journey",
+   "say": "This is the lobby. The motto on the bronze door says that nothing ships untested, and that is the idea of the whole place. In the corridor ahead, each display holds one part of Parth's story."
+  },
+  {
+   "id": "about",
+   "go": "about",
+   "say": "Parth Gawli is a QA automation engineer in Mumbai. It began with software testing: designing test strategies and building automation frameworks. Now Parth is learning more software engineering, and exploring how AI can help with testing."
+  },
+  {
+   "id": "work",
+   "go": "experience",
+   "say": "Since November 2026, Parth is a QA tester intern at TickBoxes. The work: testing applications and features by hand, finding bugs and reporting them to the development team, preparing test cases and test reports, and retesting the fixes."
+  },
+  {
+   "id": "training",
+   "go": "experience",
+   "say": "Before that came training at IT Vedant, from December 2025 to July 2026. More than 180 hours, from manual testing and API testing to Selenium, building frameworks, and connecting them to Jenkins."
+  },
+  {
+   "id": "education",
+   "go": "education",
+   "say": "Parth's field of study is computer engineering. First a diploma, finished in 2022. Then a bachelor's degree at the University of Mumbai, listed as expected in 2026."
+  },
+  {
+   "id": "automation",
+   "go": "skills",
+   "say": "The skills come in eight groups. For automation: Selenium WebDriver with Java, TestNG, Maven and Jenkins, and the page object model to keep the tests easy to maintain. For APIs, Postman. For defects, JIRA."
+  },
+  {
+   "id": "manual",
+   "go": "skills",
+   "say": "Testing by hand is here too: functional, regression, smoke, sanity, exploratory and user acceptance testing. Parth also lists basic Python, basic MySQL, Git and Agile Scrum."
+  },
+  {
+   "id": "certificates",
+   "go": "certificates",
+   "say": "There are eight certificates. One is Master in Software Testing with AI, from IT Vedant. Four are from IBM, on subjects like test driven development and SQL. Three are from Udemy, on Python and AI. Click on one to open it."
+  },
+  {
+   "id": "control",
+   "go": "control",
+   "only": "journey",
+   "say": "This is the control room. The monitors show figures from GitHub and from the resume. The LinkedIn desk and the contact desk are here too. And far behind them, you can already see the tree."
+  },
+  {
+   "id": "tree",
+   "go": "projects",
+   "only": "journey",
+   "say": "And this is the tree. Every star is a public project on GitHub. When Parth starts a new one, the tree grows a new branch by itself. Let us visit six of them."
+  },
+  {
+   "id": "orangehrm",
+   "go": "project:proj-orangehrm",
+   "say": "The OrangeHRM framework tests eight modules of an HR system, with more than 120 test cases. The test data comes from Excel, the scenarios are written with Cucumber, and Jenkins runs them."
+  },
+  {
+   "id": "district",
+   "go": "project:proj-district",
+   "say": "The District framework is for an event booking app. It follows a visitor from the login, to the search, to the confirmed booking. It is built with Selenium, TestNG, Maven and Jenkins."
+  },
+  {
+   "id": "amazon",
+   "go": "project:proj-amazon",
+   "say": "The Amazon framework follows a shopper: search for a product, and put it in the cart. The scenarios read like plain sentences, and Parth is still adding checks and better reports."
+  },
+  {
+   "id": "fakestore",
+   "go": "repo:FakeStore-API-Automation",
+   "say": "Not every test needs a browser. This project tests the FakeStore API directly, with REST Assured."
+  },
+  {
+   "id": "docintel",
+   "go": "repo:docintel-platform",
+   "say": "DocIntel is a platform written in Python, for building AI assistants that answer from your own documents."
+  },
+  {
+   "id": "sentinel",
+   "go": "repo:Sentinel",
+   "say": "Sentinel is one of the newest projects: an agentic system for quality assurance, also written in Python. Here, testing and AI come together."
+  },
+  {
+   "id": "contact",
+   "go": "contact",
+   "say": "Last, the contact desk. Parth is open to QA automation, SDET and software testing roles. You can write an email, call, or find Parth on GitHub and LinkedIn."
+  }
+ ]
 }

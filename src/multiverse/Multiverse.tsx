@@ -4,7 +4,7 @@ import { usePortfolioData } from "../hooks/usePortfolioData";
 import { fontReady, hasWebgl, useCalm } from "../lib/motion";
 import Battle from "./Battle";
 import Growth from "./Growth";
-import Guide from "./guide/Guide";
+import Guide, { type Narrate } from "./guide/Guide";
 import Orb from "./Orb";
 import Page from "./Page";
 import Resume from "./Resume";
@@ -90,6 +90,8 @@ export default function Multiverse() {
   /** Counts the fights, so that each starts afresh. */
   const [round, setRound] = useState(0);
   const fightClock = useRef<((seconds: number) => void) | null>(null);
+  /** The guide tells what happens in the collision and in the battle. True if she takes the line. */
+  const narrator = useRef<Narrate | null>(null);
   /** The moment the tree is shown at, while the visitor looks at its growth. */
   const [when, setWhen] = useState<number | null>(null);
   const [today] = useState(() => Date.now());
@@ -128,8 +130,12 @@ export default function Multiverse() {
           riftLabel: (i) => riftLabels.current[i] ?? null,
           onPick: (id) => visit(id),
           onDesk: (id) => visitPage(id),
-          onClock: setClock,
+          onClock: (seconds) => {
+            setClock(seconds);
+            if (seconds === 10) narrator.current?.("ten");
+          },
           onSmash: () => setScene("smash"),
+          onView: (view) => latest.current.scene === "incursion" && narrator.current?.(view),
           onFusion: (now) => {
             setScene("fusion");
             setPart(now);
@@ -174,6 +180,7 @@ export default function Multiverse() {
 
   // Nothing is drawn behind the simple page.
   useEffect(() => world.current?.pause(scene === "front"), [scene, ready]);
+  useEffect(() => void ((scene === "smash" || scene === "fusion" || scene === "held") && narrator.current?.(scene)), [scene]);
   useEffect(() => world.current?.setCalm(calm), [calm]);
   useEffect(() => world.current?.setSound(sound), [sound]);
   useEffect(() => {
@@ -230,6 +237,7 @@ export default function Multiverse() {
     setPassed([]);
     setClock(null);
     world.current?.incursion();
+    narrator.current?.("street");
   }, []);
   const letCollide = () => {
     if (world.current) return world.current.collide();
@@ -241,6 +249,7 @@ export default function Multiverse() {
     const now = [...passed, i];
     setPassed(now);
     world.current?.seal(i);
+    if (now.length === RIFTS - 1) narrator.current?.("last");
     if (now.length === RIFTS) setScene("held");
   };
 
@@ -250,6 +259,8 @@ export default function Multiverse() {
     setListing(false);
     setRound((n) => n + 1);
     world.current?.battle();
+    // Whoever fights again knows him.
+    if (latest.current.scene !== "battle" && latest.current.scene !== "fallen") narrator.current?.("lord");
   }, []);
   const won = useCallback(() => setScene("fallen"), []);
   const replant = () => {
@@ -633,7 +644,7 @@ export default function Multiverse() {
         </>
       )}
 
-      {fight && <Battle key={round} count={count} name={personal.name.split(" ")[0]} turns={still} world={world} clock={fightClock} onWon={won} onAgain={battle} onReturn={replant} />}
+      {fight && <Battle key={round} count={count} name={personal.name.split(" ")[0]} turns={still} world={world} clock={fightClock} narrator={narrator} onWon={won} onAgain={battle} onReturn={replant} />}
 
       {scene === "fusion" && (
         <div className="mv-opening" data-ui>
@@ -646,13 +657,15 @@ export default function Multiverse() {
         </div>
       )}
       <Guide
-        hidden={menu || reading || !(scene === "front" || scene === "held" || scene === "fallen" || ((scene === "roof" || scene === "map") && (ready || flat)))}
+        hidden={menu || reading || ((scene === "roof" || scene === "map") && !ready && !flat)}
         worlds={worlds}
         newest={newest}
         calm={calm}
+        spot={scene === "map" ? `map:${at ?? ""}` : scene}
         onGo={guided}
         placeOf={placeOf}
-        onTalk={(on) => world.current?.stepBack(on)}
+        onTalk={(on, soft) => world.current?.stepBack(on, soft)}
+        narrator={narrator}
       />
       {reading && (
         <Resume file={personal.resumeFile} email={data.contact.email} onClose={() => setReading(false)} />

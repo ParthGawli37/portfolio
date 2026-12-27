@@ -1,0 +1,83 @@
+{
+ "street": {
+  "say": "Look up. Two worlds are on one course, and there is not much time. Run the five tests to close the rifts.",
+  "mood": "wide"
+ },
+ "roof": {
+  "say": "From this roof you can see how near the other city is. Every test you pass pushes it back.",
+  "mood": "wide"
+ },
+ "space": {
+  "say": "Out here you see both worlds at once. The last tests decide.",
+  "mood": "wide"
+ },
+ "ten": {
+  "say": "Ten seconds!",
+  "mood": "wide",
+  "when": "now"
+ },
+ "last": {
+  "say": "One more test!",
+  "mood": "wide",
+  "when": "now"
+ },
+ "held": {
+  "say": "You did it. Both worlds are safe. But somebody pushed them. Shall we find out who?",
+  "mood": "happy",
+  "when": "now"
+ },
+ "smash": {
+  "say": "Too late. Here they come!",
+  "mood": "wide",
+  "when": "now"
+ },
+ "fusion": {
+  "say": "The crash tears the sky open. An earth comes out of every universe, and they all fall into one another. What is left is one battle world.",
+  "mood": "wide",
+  "when": "now"
+ },
+ "lord": {
+  "say": "This is Lord Regression. He breaks again what was already fixed. Your weapons are the tools Parth builds frameworks with. Start when you are ready.",
+  "mood": "wide"
+ },
+ "start": {
+  "say": "Watch the bar under his health. It shows what he does next.",
+  "mood": "calm",
+  "when": "now"
+ },
+ "outage": {
+  "say": "Outage! Shield or dodge!",
+  "mood": "wide",
+  "when": "now"
+ },
+ "rollback": {
+  "say": "Rollback! Use TestNG!",
+  "mood": "wide",
+  "when": "now"
+ },
+ "tip": {
+  "say": "Try Cucumber, and then Selenium. That is your hardest hit.",
+  "mood": "calm",
+  "when": "free"
+ },
+ "low": {
+  "say": "Your health is low. Jenkins gives some back.",
+  "mood": "sorry",
+  "when": "free"
+ },
+ "faster": {
+  "say": "He is getting weak, and faster. Do not let go!",
+  "mood": "wide",
+  "when": "free"
+ },
+ "won": {
+  "say": "You won! Every project is free again, and the tree can grow back.",
+  "mood": "happy",
+  "when": "now"
+ },
+ "lost": {
+  "say": "This round is his. Read what would have helped, and try again. You can beat him.",
+  "mood": "sorry",
+  "when": "now"
+ }
+}

@@ -15,6 +15,8 @@ export interface Topic {
 }
 export const topics = answers.topics as Topic[];
 export const lines = answers.lines;
+/** The stops of the long tour. Some are only in the journey, not on the simple page. */
+export const long = answers.long as { id: string; go: string; only?: string; say: string }[];
 
 const { dims, hidden, grams, scales } = mind;
 const words = mind.words.split(" ");

@@ -169,6 +169,13 @@ export function createStage(ctx: BaseAudioContext, small: boolean) {
       tone(48, 96, 1.2, 0.2, "sine", 900, { rise: 0.9 });
       tone(110, 34, 1.6, 0.3, "sine", 900, { wait: 1.1 });
     },
+    /** Down a wormhole: a deep hum that winds up while the walls rush past. */
+    vortex() {
+      tone(40, 92, 2.1, 0.24, "sine", 700, { rise: 1.4 });
+      tone(61, 138, 2.1, 0.08, "sawtooth", 500, { rise: 1.5, echo: 0.6 });
+      rush(240, 1900, 2.2, 0.2, "bandpass", { rise: 1.5, pan: 0.4, echo: 0.6, q: 1.6 });
+      rush(900, 300, 2.4, 0.1, "bandpass", { rise: 0.6, pan: -0.5, echo: 0.6, q: 2.4 });
+    },
     /** The ray: it gathers for as long as it needs, then goes off. */
     shot(seconds: number) {
       const wait = Math.max(0, seconds - 0.4);
@@ -267,7 +274,7 @@ export function createSound(small: boolean) {
   let tight = 0;
   let dreaded = -1;
   /** Somebody is talking, so everything else steps back. */
-  let behind = false;
+  let behind = 0;
   /** Bars are written a little ahead, so that a slow picture never makes the music stumble. */
   function write() {
     if (ctx?.state === "running") stage?.score.write(ctx.currentTime + 0.7);
@@ -297,7 +304,7 @@ export function createSound(small: boolean) {
         clearInterval(writing);
         writing = window.setInterval(write, 150);
       }
-      stage.out.gain.setTargetAtTime(on ? (behind ? 0.22 : 0.85) : 0, ctx.currentTime, 0.05);
+      stage.out.gain.setTargetAtTime(on ? (behind || 0.85) : 0, ctx.currentTime, 0.05);
       if (!on) {
         clearInterval(writing);
         const quiet = ctx;
@@ -305,9 +312,9 @@ export function createSound(small: boolean) {
         window.setTimeout(() => !on && quiet.state === "running" && void quiet.suspend(), 400);
       }
     },
-    stepBack(value: boolean) {
-      behind = value;
-      if (on && ctx) stage?.out.gain.setTargetAtTime(behind ? 0.22 : 0.85, ctx.currentTime, 0.25);
+    stepBack(value: boolean, soft = false) {
+      behind = value ? (soft ? 0.4 : 0.22) : 0;
+      if (on && ctx) stage?.out.gain.setTargetAtTime(behind || 0.85, ctx.currentTime, 0.25);
     },
     /** The music of the place the visitor is in. */
     play(want: Mood, tension = 0) {
@@ -319,6 +326,7 @@ export function createSound(small: boolean) {
     slam: once("slam"),
     step: once("step"),
     travel: once("travel"),
+    vortex: once("vortex"),
     shot: once("shot"),
     arrive: once("arrive"),
     born: once("born"),

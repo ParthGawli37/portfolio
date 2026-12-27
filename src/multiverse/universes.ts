@@ -1,8 +1,41 @@
+import { Color } from "three";
 import type { Repo } from "../hooks/useGithubRepos";
 import type { PortfolioData, Project } from "../types/portfolio";
 
-/** How a world's surface is made. The numbers are read by the baking shader. */
-export const SURFACE = { sea: 0, ember: 1, crystal: 2, storm: 3, dune: 4 };
+/** How the land lies. The numbers are read by the baking shader. */
+export const LANDS = { continents: 0, islands: 1, ranges: 2, lakes: 3, rivers: 4, fjords: 5 };
+
+/** A kind of world that could be lived on. Each has seas, land, plants and weather of its own. */
+export interface Climate {
+  land: number;
+  /** Deep sea and shallow water. */
+  sea: [string, string];
+  /** What grows, and the heights above it. */
+  plants: string;
+  heights: string;
+  /** How much of it is under water, how far the ice comes down from the poles, and how thick the clouds are: 0 to 1. */
+  water: number;
+  ice: number;
+  clouds: number;
+  air: string;
+  /** Life or fire that glows at night along the shores and on the heights. */
+  shine?: string;
+}
+
+const CLIMATES: Climate[] = [
+  { land: LANDS.continents, sea: ["#04204e", "#1f86b4"], plants: "#2f7a2c", heights: "#a98a5c", water: 0.6, ice: 0.42, clouds: 0.8, air: "#5aa8ff" },
+  { land: LANDS.rivers, sea: ["#0a4a58", "#3cc8c2"], plants: "#5f8f35", heights: "#c5562e", water: 0.32, ice: 0.05, clouds: 0.35, air: "#ffb98a" },
+  { land: LANDS.islands, sea: ["#024a5e", "#27cdbb"], plants: "#3fa03a", heights: "#e6d2a0", water: 0.72, ice: 0.08, clouds: 0.6, air: "#6fe6e0" },
+  { land: LANDS.fjords, sea: ["#08294f", "#62b6d8"], plants: "#3f8a66", heights: "#93a6b0", water: 0.5, ice: 0.62, clouds: 0.7, air: "#b4dcff" },
+  { land: LANDS.ranges, sea: ["#0d2850", "#3f86a8"], plants: "#b8481f", heights: "#dba75a", water: 0.48, ice: 0.25, clouds: 0.6, air: "#ffc890" },
+  { land: LANDS.lakes, sea: ["#0a3a34", "#23a07a"], plants: "#155f2a", heights: "#7da04a", water: 0.4, ice: 0.0, clouds: 1.0, air: "#9df0b0" },
+  { land: LANDS.continents, sea: ["#1b1c66", "#5a78dc"], plants: "#7c4cb8", heights: "#d9c2ea", water: 0.55, ice: 0.3, clouds: 0.6, air: "#b09aff" },
+  { land: LANDS.islands, sea: ["#03283c", "#1a93a6"], plants: "#2f8048", heights: "#2b2428", water: 0.62, ice: 0.12, clouds: 0.7, air: "#7fc0d8", shine: "#ff6a22" },
+  { land: LANDS.rivers, sea: ["#0a4666", "#35a8bc"], plants: "#c39a32", heights: "#8c5a2e", water: 0.42, ice: 0.12, clouds: 0.45, air: "#ffe0a0" },
+  { land: LANDS.ranges, sea: ["#2a2d68", "#86a0ea"], plants: "#cf5f8c", heights: "#f2d6d0", water: 0.52, ice: 0.35, clouds: 0.65, air: "#ffb0d0" },
+  { land: LANDS.fjords, sea: ["#07184a", "#1c66c8"], plants: "#109c86", heights: "#405e96", water: 0.58, ice: 0.2, clouds: 0.5, air: "#5ff0d8", shine: "#2af0d0" },
+  { land: LANDS.lakes, sea: ["#174470", "#72b8d6"], plants: "#86a648", heights: "#d0bf98", water: 0.5, ice: 0.5, clouds: 0.95, air: "#d6ecff" },
+];
 
 export interface Universe {
   id: string;
@@ -14,25 +47,19 @@ export interface Universe {
   changed: string | null;
   /** The write-up in portfolio-data.json, where there is one. */
   project: Project | null;
-  surface: number;
-  /** Deep, middle and high ground, then what glows in the dark. */
+  climate: Climate;
+  /** Its sea, its plants and its heights, then the light of its star and its towns. */
   colors: [string, string, string, string];
   seed: number;
   size: number;
   ringed: boolean;
-  /** 0 bare rock, 1 a world of cities: how far the work on it has come. */
+  /** 0 a young world, 1 a world of cities: how far the work on it has come. */
   growth: number;
 }
 
-const LOOKS: Record<string, { surface: number; colors: Universe["colors"] }> = {
-  Java: { surface: SURFACE.ember, colors: ["#120a0c", "#4a1a14", "#a3492a", "#ff6a1c"] },
-  Python: { surface: SURFACE.sea, colors: ["#04193f", "#0d5c8c", "#d9b45a", "#ffd27a"] },
-  HTML: { surface: SURFACE.storm, colors: ["#3b1230", "#b8404a", "#f3b184", "#ff8a5c"] },
-  JavaScript: { surface: SURFACE.dune, colors: ["#2a1c08", "#a8741c", "#f2d06b", "#ffe14d"] },
-  TypeScript: { surface: SURFACE.crystal, colors: ["#071033", "#2350b8", "#b9dcff", "#6fb4ff"] },
-  C: { surface: SURFACE.crystal, colors: ["#10131c", "#4c5a70", "#d5dee8", "#9fd0ff"] },
-};
-const OTHER: (typeof LOOKS)[string] = { surface: SURFACE.crystal, colors: ["#150a2e", "#5b2f9c", "#d6b3ff", "#b07bff"] };
+/** The light of a star tells the language of its project. */
+const LIGHTS: Record<string, string> = { Java: "#ff6a1c", Python: "#ffd27a", HTML: "#ff8a5c", JavaScript: "#ffe14d", TypeScript: "#6fb4ff", C: "#9fd0ff" };
+const OTHER = "#b07bff";
 
 function hash(text: string) {
   let h = 2166136261;
@@ -44,9 +71,9 @@ const DAY = 864e5;
 /** Days of work until a world is fully grown. */
 const GROWN = 90;
 export const STAGES = [
-  { name: "Bare rock", days: 0 },
+  { name: "Young world", days: 0 },
   { name: "First life", days: 2 },
-  { name: "Green world", days: 14 },
+  { name: "Lush world", days: 14 },
   { name: "First towns", days: 35 },
   { name: "City lights", days: 80 },
 ];
@@ -69,10 +96,26 @@ export const RINGED = 0.66;
 /** The wounds in the sky over the collision, one for each test. */
 export const RIFTS = 5;
 
-/** Each public repository becomes a world. What it looks like follows from its data, so a new one needs no work. */
-export function universeOf(repo: Repo, projects: Project[]): Universe {
+/** The same climate comes round again only after all the others, and then with plants of another colour. */
+function climateOf(place: number, seed: number): Climate {
+  const climate = CLIMATES[place % CLIMATES.length];
+  const round = Math.floor(place / CLIMATES.length);
+  const turn = (hex: string, by: number) => `#${new Color(hex).offsetHSL(by + (seed - 0.5) * 0.03, 0, 0).getHexString()}`;
+  return {
+    ...climate,
+    sea: [turn(climate.sea[0], round * 0.05), turn(climate.sea[1], round * 0.05)],
+    plants: turn(climate.plants, round * 0.13),
+    heights: turn(climate.heights, round * 0.05),
+    land: (climate.land + round * 2) % 6,
+    water: climate.water + (seed - 0.5) * 0.08,
+  };
+}
+
+/** Each public repository becomes a world, the oldest first. What it looks like follows from its place and its data, so a new one needs no work. */
+export function universeOf(repo: Repo, projects: Project[], place: number): Universe {
   const growth = growthOf((Date.parse(repo.pushed_at) - Date.parse(repo.created_at)) / DAY);
-  const look = (repo.language && LOOKS[repo.language]) || OTHER;
+  const seed = hash(repo.name);
+  const climate = climateOf(place, seed);
   return {
     id: repo.name,
     name: repo.name.replace(/[-_]+/g, " ").replace(/([a-z])([A-Z][a-z])/g, "$1 $2"),
@@ -82,8 +125,9 @@ export function universeOf(repo: Repo, projects: Project[]): Universe {
     born: repo.created_at,
     changed: repo.pushed_at,
     project: projects.find((p) => p.links.some((l) => l.url.replace(/\.git$/, "") === repo.html_url)) ?? null,
-    ...look,
-    seed: hash(repo.name),
+    climate,
+    colors: [climate.sea[0], climate.plants, climate.heights, (repo.language && LIGHTS[repo.language]) || OTHER],
+    seed,
     size: sizeOf(growth),
     ringed: growth > RINGED,
     growth,
@@ -91,7 +135,7 @@ export function universeOf(repo: Repo, projects: Project[]): Universe {
 }
 
 export const allUniverses = (repos: Repo[], data: PortfolioData): Universe[] =>
-  [...repos].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r) => universeOf(r, data.projects));
+  [...repos].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r, i) => universeOf(r, data.projects, i));
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
