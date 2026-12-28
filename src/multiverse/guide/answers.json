@@ -1082,7 +1082,8 @@
   "Anime-Sense": "This is AnimeSense, a browser extension that finds the next anime for you. It learns from what you rate, finish and skip, keeps the suggestions varied, and tells you why it picked each one. There is no account, and no tracking.",
   "forge": "Forge is a platform for managing tests: test cases, test runs, defects and reports, all in one place. It has an assistant of its own that knows about testing, and that asks before it writes anything. More than seven hundred automatic tests watch over Forge itself.",
   "Sentinel": "Sentinel is a testing agent that lives in the terminal. You give it a task in plain language, and it drives the browser for you. It asks before it does anything risky, and it keeps evidence for every finding. It is still in early development.",
-  "live-ai-companion": "This one is called TalkVerse, a chat app with many AI personalities. They text like people, they remember you, and you can even call them. When one free AI service is busy, it switches to the next one, or to a model on your own computer."
+  "live-ai-companion": "This one is called TalkVerse, a chat app with many AI personalities. They text like people, they remember you, and you can even call them. When one free AI service is busy, it switches to the next one, or to a model on your own computer.",
+  "repo-caretaker": "This one has no star. It is the three Norns at the roots of the tree. Urd looks through every project and finds the problems. Verdandi writes small fixes. Skuld tests them, throws out the ones that fail, and opens the pull request. They run on GitHub for free, day and night. When there is nothing to do, they sleep under the tree."
  },
  "names": {
   "live-ai-companion": "talkverse companion",
@@ -1090,6 +1091,7 @@
   "Anime-Sense": "anime animesense",
   "AI-Automation-Chatbot3.0": "assistant chatbot",
   "docintel-platform": "rag",
-  "ITV_Java-Programing": "programming basics"
+  "ITV_Java-Programing": "programming basics",
+  "repo-caretaker": "norn norns urd verdandi skuld caretaker reviewer"
  }
 }

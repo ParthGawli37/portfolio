@@ -134,8 +134,15 @@ export function universeOf(repo: Repo, projects: Project[], place: number): Univ
   };
 }
 
+/** The agent that looks after all the other projects. It has no star: the three Norns under the tree are this project. */
+const KEEPER = "repo-caretaker";
+export const isKeeper = (w: Universe) => w.id === KEEPER;
+
+/** The oldest first, and after all of them the one that looks after them. */
 export const allUniverses = (repos: Repo[], data: PortfolioData): Universe[] =>
-  [...repos].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r, i) => universeOf(r, data.projects, i));
+  [...repos]
+    .sort((a, b) => Number(a.name === KEEPER) - Number(b.name === KEEPER) || a.created_at.localeCompare(b.created_at))
+    .map((r, i) => universeOf(r, data.projects, i));
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 

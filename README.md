@@ -43,6 +43,28 @@ Open `src/data/portfolio-data.json` in VS Code and edit any section:
 The shape of the JSON is documented in `src/types/portfolio.ts` — every field
 is typed, so TypeScript will flag a typo'd key at build time.
 
+## The visitor counter
+
+A board in the control room says how many people have entered the multiverse, and how often. `api/visitors.ts`
+runs on Vercel and keeps the count in a free Upstash Redis database: in the Vercel project, open
+**Storage**, create an **Upstash for Redis** database, connect it to the project and redeploy.
+Until then the site leaves the counter out.
+
+- Only the two totals are kept, and nothing about any visitor. Each browser remembers by itself
+  that it has been counted, and counts as one person.
+- Coming back after half an hour or more is a new visit. A reload is not.
+- Open the site once with `?owner` at the end of the address, in each browser of your own. It is
+  then never counted. Visits from before that stay in the totals. `?owner=off` undoes that.
+- `VITE_VISITORS=128,342 npm run dev` shows the board with made-up numbers.
+
+## The three Norns
+
+`repo-caretaker` has no star on the tree. It is the three figures under it: Urd, Verdandi and Skuld, one for
+each of its workflows. A Norn stands at the end of her root while her workflow runs and sleeps under the tree
+when it does not. `src/lib/norns.ts` asks GitHub for the public list of runs every four minutes, and if there is
+no answer all three sleep and nothing is said about their work. `VITE_NORNS=example` shows them working by turns
+with made-up states. `isKeeper` in `src/multiverse/universes.ts` says which repository they stand for.
+
 ## The look
 
 The four fills are the browser inspector's box-model colours: margin, border,

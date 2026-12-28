@@ -2,18 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { githubUsernameFromUrl, useGithubRepos } from "../hooks/useGithubRepos";
 import { usePortfolioData } from "../hooks/usePortfolioData";
 import { fontReady, hasWebgl, useCalm } from "../lib/motion";
+import { useNorns } from "../lib/norns";
+import { useVisitors, visitorsLine } from "../lib/visitors";
 import Battle from "../multiverse/Battle";
 import Guide, { type Narrate } from "../multiverse/guide/Guide";
+import Norns from "../multiverse/Norns";
 import Orb from "../multiverse/Orb";
 import Page from "../multiverse/Page";
 import Resume from "../multiverse/Resume";
 import Simple from "../multiverse/Simple";
 import WorldPanel from "../multiverse/WorldPanel";
 import { ASIDE, DISPLAYS, FLOOR_OF, ROOMS, marksOf, pagesOf, readingsOf, type PageId } from "../multiverse/pages";
+import { NORNS, type Who } from "../multiverse/norns-who";
 import { papersOf } from "../multiverse/props";
 import { createSound } from "../multiverse/sound";
 import Stick from "../multiverse/Stick";
-import { RIFTS, STAGES, allUniverses, day, daysOf, doomedPair, stageOf, type Universe } from "../multiverse/universes";
+import { RIFTS, STAGES, allUniverses, day, daysOf, doomedPair, isKeeper, stageOf, type Universe } from "../multiverse/universes";
 import { useScrollSteps } from "../multiverse/useScrollSteps";
 import type { World } from "../multiverse/world";
 import { PAINTED, clipOf, fetchAhead } from "./media";
@@ -56,7 +60,10 @@ export default function Pocket() {
     () => pages.filter((p) => !ASIDE.includes(p.id)).flatMap((p) => (p.id === "projects" ? [{ id: "projects", name: "Projects" }, ...worlds.map((w) => ({ id: w.id, name: w.name }))] : [{ id: `@${p.id}`, name: p.name }])),
     [pages, worlds],
   );
-  const doom = useMemo(() => doomedPair(worlds), [worlds]);
+  /** Every project but one hangs on the tree as a star. That one is the three Norns under it. */
+  const stars = useMemo(() => worlds.filter((w) => !isKeeper(w)), [worlds]);
+  const keeper = worlds.find(isKeeper);
+  const doom = useMemo(() => doomedPair(stars), [stars]);
   const two = doom?.pair.map((i) => worlds[i]);
   const newest = worlds.reduce<Universe | null>((a, b) => (!a || (b.changed ?? "") > (a.changed ?? "") ? b : a), null);
   const checks = useMemo(() => {
@@ -122,8 +129,14 @@ export default function Pocket() {
   const room = page && page.id !== "home" && ROOMS.includes(page.id) ? page : null;
   const words = (page && page.id !== "home" && !room) || here;
 
+  const [met, setMet] = useState<Who | null>(null);
+  const news = useNorns(live !== "off" ? keeper?.url : undefined);
+  const latest = useRef({ goTo: (_to: string, _who?: Who) => {}, scene, at, keeper, news });
   const goTo = useCallback(
-    (to: string) => {
+    (to: string, who?: Who) => {
+      // To the Norn who was asked for, or who works just now, or else to the first.
+      const norn = to === latest.current.keeper?.id ? (who ?? NORNS.find((n) => latest.current.news?.awake[n]) ?? NORNS[0]) : null;
+      setMet(norn);
       const from = scene === "inside" ? at : "";
       setScene("inside");
       setAt(to);
@@ -132,7 +145,8 @@ export default function Pocket() {
       setListing(false);
       setMenu(false);
       setStrolled(false);
-      if (engine.current) send(engine.current, to);
+      if (norn) engine.current?.meet(norn);
+      else if (engine.current) send(engine.current, to);
       // The scene itself lets the door and the wormhole be heard.
       if (from !== to && (!engine.current || to === "projects" || (to.startsWith("@") && to !== "@lobby"))) music.current?.travel();
     },
@@ -212,9 +226,10 @@ export default function Pocket() {
 
   // The scene is told where the visitor is. What it tells in turn is heard by the latest page.
   const film = scene === "collision" || scene === "held" || scene === "smash";
-  const latest = useRef({ goTo, scene, at, worlds });
-  useEffect(() => void (latest.current = { goTo, scene, at, worlds }));
+  useEffect(() => void (latest.current = { goTo, scene, at, keeper, news }));
   const waking = live !== "off";
+  const visitors = useVisitors(waking);
+  useEffect(() => engine.current?.setNorns(news?.awake ?? { urd: false, verdandi: false, skuld: false }), [news, live]);
   const shown = useMemo(
     () => ({
       worlds,
@@ -250,6 +265,7 @@ export default function Pocket() {
         },
         onDesk: (id) => latest.current.goTo(id === "projects" ? id : `@${id}`),
         onStar: (id) => latest.current.goTo(id),
+        onNorn: (who) => latest.current.goTo(latest.current.keeper!.id, who),
         onArrive: () => setArrived(true),
         onFight: (seconds) => beat.current?.(seconds),
         onFail: fail,
@@ -258,6 +274,7 @@ export default function Pocket() {
       given.current = keyOf(shown.worlds);
       const now = latest.current;
       if (now.scene === "battle") made.battle();
+      else if (now.at === now.keeper?.id) made.meet(NORNS[0]);
       else send(made, now.at);
       engine.current = made;
       world.current = { fight: made.fight } as World;
@@ -281,6 +298,7 @@ export default function Pocket() {
     engine.current?.setData(shown);
   }, [live, shown]);
   useEffect(() => engine.current?.setCalm(calm), [calm, live]);
+  useEffect(() => engine.current?.setVisitors(visitors), [visitors, live]);
   const rests = scene === "front" || film || menu || reading || (fight && !sideways);
   useEffect(() => engine.current?.pause(rests), [rests, live]);
   const covered = listing || (!!words && arrived && !looking);
@@ -369,7 +387,7 @@ export default function Pocket() {
       ) : (
         (film || live !== "on") && <Stage shot={shot} calm={calm} hold={film && live === "waking"} paused={menu || scene === "held"} onArrive={arrive} onTime={tick} />
       )}
-      {scene === "inside" && outside && <Planet world={here ?? worlds[0]} painted={here && PAINTED.includes(here.id) ? here.id : PAINTED[Math.max(0, index) % PAINTED.length]} calm={calm} shown={!!here && arrived} />}
+      {scene === "inside" && outside && !(here === keeper && live === "on") && <Planet world={here ?? worlds[0]} painted={here && PAINTED.includes(here.id) ? here.id : PAINTED[Math.max(0, index) % PAINTED.length]} calm={calm} shown={!!here && arrived} />}
       {scene !== "front" && <div className="pk-shade" aria-hidden="true" />}
 
       <header className="mv-top" data-ui hidden={scene === "front"}>
@@ -443,7 +461,7 @@ export default function Pocket() {
           {room && (
             <>
               <p>
-                {room.id === "control" ? `Out there is everything I have built: ${worlds.length} projects on one tree.${newest?.changed ? ` The latest work on it was ${newest.name}, on ${day(newest.changed)}.` : ""}` : `Floor ${FLOOR_OF[room.id]} of 3. ${ROOM_LINES[room.id]}`}
+                {room.id === "control" ? `Out there is everything I have built: ${worlds.length} projects on one tree.${newest?.changed ? ` The latest work on it was ${newest.name}, on ${day(newest.changed)}.` : ""}${visitors ? ` ${visitorsLine(visitors)}` : ""}` : `Floor ${FLOOR_OF[room.id]} of 3. ${ROOM_LINES[room.id]}`}
               </p>
               <p className="mv-row">
                 {room.id === "atrium" && (
@@ -486,10 +504,10 @@ export default function Pocket() {
         </>
       )}
       {tree && arrived && !listing && (
-        <section className="pk-room" data-ui>
-          <h2>{worlds.length} universes</h2>
+        <section className="pk-room pk-low" data-ui>
+          <h2>{stars.length} universes</h2>
           <p>
-            Each star is a project, {takenOn ? `as GitHub had them on ${day(takenOn)}` : "live from GitHub"}. Drag to turn the tree, and tap a star to fly there.
+            Tap a star to fly there{keeper && ", or to one of the Norns at the roots"}.{takenOn && ` From GitHub on ${day(takenOn)}.`}
           </p>
           <p className="mv-row">
             <button className="mv-button" onClick={() => setListing(true)}>
@@ -524,7 +542,7 @@ export default function Pocket() {
       {words && arrived && !looking && (
         <div className="pk-words" data-ui key={at}>
           {page && <Page id={page.id} name={page.name} data={data} before={null} after={null} onGo={open} onResume={() => setReading(true)} wait={0} />}
-          {here && <WorldPanel world={here} place={`Universe ${index + 1} of ${worlds.length}`} isNew={false} before={worlds[(index - 1 + worlds.length) % worlds.length]} after={worlds[(index + 1) % worlds.length]} onVisit={goTo} onBack={() => goTo("projects")} />}
+          {here && <WorldPanel world={here} place={here === keeper ? "The three Norns, at the roots of the tree" : `Universe ${index + 1} of ${stars.length}`} instead={here === keeper ? <Norns news={news} met={met} onMeet={live === "on" ? (who) => goTo(here.id, who) : undefined} /> : undefined} isNew={false} before={worlds[(index - 1 + worlds.length) % worlds.length]} after={worlds[(index + 1) % worlds.length]} onVisit={goTo} onBack={() => goTo("projects")} />}
         </div>
       )}
 
@@ -605,7 +623,7 @@ export default function Pocket() {
 
       {fight && (
         <div className="pk-fight" hidden={!sideways}>
-          <Battle key={round} count={worlds.length} name={personal.name.split(" ")[0]} turns={calm || live !== "on"} world={world} clock={beat} narrator={narrator} onWon={won} onAgain={battle} onReturn={leaveFight} />
+          <Battle key={round} count={stars.length} name={personal.name.split(" ")[0]} turns={calm || live !== "on"} world={world} clock={beat} narrator={narrator} onWon={won} onAgain={battle} onReturn={leaveFight} />
         </div>
       )}
       {fight && !sideways && (

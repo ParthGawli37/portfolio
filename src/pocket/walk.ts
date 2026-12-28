@@ -11,7 +11,9 @@ import { createSky } from "../multiverse/sky";
 import type { createSound } from "../multiverse/sound";
 import { createStar, type Star } from "../multiverse/star";
 import { GROUND, createTree, crownOf } from "../multiverse/tree";
-import type { Universe } from "../multiverse/universes";
+import { createNorns, wayRound } from "../multiverse/norns";
+import { JOBS, NORNS, type Awake, type Who } from "../multiverse/norns-who";
+import { isKeeper, type Universe } from "../multiverse/universes";
 import type { World } from "../multiverse/world";
 import { createWormhole } from "../multiverse/wormhole";
 
@@ -54,6 +56,8 @@ export interface WalkOptions {
   /** A desk or a doorway was tapped. */
   onDesk: (id: string) => void;
   onStar: (id: string) => void;
+  /** One of the three under the tree was tapped. */
+  onNorn: (who: Who) => void;
   /** The way that was asked for is over. */
   onArrive: () => void;
   /** Seconds of the fight that have passed. */
@@ -109,7 +113,11 @@ export function createWalk(options: WalkOptions) {
   const tree = createTree(true);
   const dust = createDust(GROUND, true);
   const outside = new THREE.Group();
-  outside.add(tree.group, dust.group);
+  const norns = createNorns(true);
+  let keeper = false;
+  /** The one of them the visitor is with. */
+  let beside: Who | null = null;
+  outside.add(tree.group, dust.group, norns.group);
   scene.add(sky.group, outside, hall.group, wormhole.mesh);
 
   let hung: Hung[] = [];
@@ -142,6 +150,7 @@ export function createWalk(options: WalkOptions) {
   const onward = new THREE.Vector3();
   const ahead = new THREE.Vector3(0, 0, -1);
   const turned = new THREE.Vector3();
+  const towards = new THREE.Vector3();
   // The fight. A quick shake of the whole picture looks like stuttering on a phone, so only a hit shakes it, and gently.
   const stance = { guarded: false, marked: false, lost: false, step: 0, side: 1 };
   const move = { shake: 0, push: 0, jolt: 0, down: 0, bench: 0 };
@@ -155,7 +164,7 @@ export function createWalk(options: WalkOptions) {
     renderer.setSize(wide, high, false);
     camera.aspect = wide / high;
     sky.starUniforms.scale.value = sharp * 1.3;
-    for (const o of [tree, dust]) o.setHeight(high * sharp);
+    for (const o of [tree, dust, norns]) o.setHeight(high * sharp);
   };
   const watch = new ResizeObserver(resize);
 
@@ -164,8 +173,12 @@ export function createWalk(options: WalkOptions) {
       outside.remove(h.star.mesh);
       h.star.dispose();
     }
-    const crown = crownOf(data.worlds.length);
-    hung = data.worlds.map((world, i) => {
+    // One project has no star: the three Norns stand for it.
+    keeper = data.worlds.some(isKeeper);
+    norns.show(keeper);
+    const worlds = data.worlds.filter((w) => !isKeeper(w));
+    const crown = crownOf(worlds.length);
+    hung = worlds.map((world, i) => {
       const star = createStar(new THREE.Color(world.colors[3]).lerp(new THREE.Color(0xffffff), 0.15), world.seed);
       star.mesh.position.copy(crown.homes[i]);
       outside.add(star.mesh);
@@ -178,11 +191,11 @@ export function createWalk(options: WalkOptions) {
     tree.build(hung);
     hung.forEach((h, i) => tree.fill(i, h.growth));
     const target = new THREE.Vector3(0, whole.middle - 1, 0);
-    hall.setReadings(data.readings, data.papers, data.worlds.map((w) => w.colors[3]));
+    hall.setReadings(data.readings, data.papers, worlds.map((w) => w.colors[3]));
     hall.build(new THREE.Vector3(0, target.y - 2.7 - hall.size.up, 235 + hall.size.long), data.displays, data.counts, target, true);
     if (stop) stop = hall.get(stop.id);
     if (inside) inside = hung.find((h) => h.world.id === inside?.world.id) ?? null;
-    ring?.arena.setWorlds(data.worlds);
+    ring?.arena.setWorlds(worlds);
     // Clouds of light add up on the screen itself here, so each has to be fainter.
     onScreen(sky.group, 0.6);
     onScreen(wormhole.mesh, 0.5);
@@ -210,6 +223,7 @@ export function createWalk(options: WalkOptions) {
     if (other) resize();
     due = true;
     trip = null;
+    beside = null;
     leaving = false;
     stick.x = stick.y = 0;
     if (next !== "space") {
@@ -273,6 +287,26 @@ export function createWalk(options: WalkOptions) {
     const at = (yaw: number, out: number, up: number) => new THREE.Vector3(Math.sin(yaw) * out, up, Math.cos(yaw) * out);
     const path = new THREE.CatmullRomCurve3([camera.position.clone(), new THREE.Vector3(x * 0.3, y, z - 6), new THREE.Vector3(0, y - 1, z - 24), at(0.5, 88, GROUND + 13), at(0.42, 50, GROUND + 7), at(-0.25, 55, GROUND + 22), new THREE.Vector3()], false, "centripetal");
     trip = { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: 6.5, path };
+  }
+  /** Down to one of the Norns: round the tree, and to a place in front of her. */
+  function meet(who: Who) {
+    const near = mode === "tree" && !leaving;
+    begin("tree");
+    stop = null;
+    beside = who;
+    const awake = norns.awake(who);
+    const place = norns.name(who, spot).clone();
+    const way = Math.atan2(place.x, place.z) + 0.25;
+    const far = awake ? 24 : 18;
+    Object.assign(orbit, { yaw: way, turn: way, pitch: awake ? 0.1 : 0.22, tilt: awake ? 0.1 : 0.22, dist: far, spin: 0 });
+    if (!near) {
+      cut();
+      camera.position.set(Math.sin(way + 0.9) * 90, whole.middle, Math.cos(way + 0.9) * 90);
+      centre.set(0, whole.middle, 0);
+    }
+    if (calm) return;
+    const end = new THREE.Vector3(Math.sin(way), 0, Math.cos(way)).multiplyScalar(far).add(place).setY(place.y - 2);
+    trip = { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: 3.2, path: wayRound(camera.position, end) };
   }
   function planet(id: string) {
     const to = hung.find((h) => h.world.id === id);
@@ -412,7 +446,9 @@ export function createWalk(options: WalkOptions) {
         const gap = line.distanceToPoint(h.home) / Math.max(1, h.home.distanceTo(line.origin));
         if (gap < least) [best, least] = [h, gap];
       }
-      if (best) options.onStar(best.world.id);
+      if (best && !beside) return options.onStar(best.world.id);
+      const norn = norns.group.visible && NORNS.find((who) => who !== beside && line.distanceToPoint(norns.middle(who, spot)) < 6.5);
+      if (norn) options.onNorn(norn);
     }
     if (!walkable()) return;
     roam.stuck = 0;
@@ -467,12 +503,12 @@ export function createWalk(options: WalkOptions) {
   // Names on the picture
   const pins = new Map<string, { el: HTMLElement; used: boolean }>();
   const taken: { x: number; y: number }[] = [];
-  function sign(id: string, name: string, at: THREE.Vector3, go: () => void) {
+  function sign(id: string, name: string, at: THREE.Vector3, go: () => void, low = 190) {
     spot.copy(at).project(camera);
     const x = ((spot.x + 1) / 2) * wide;
     const y = ((1 - spot.y) / 2) * high;
     const half = Math.min(80, name.length * 4 + 12);
-    if (spot.z > 1 || x < half || x > wide - half || y < 150 || y > high - 190 || taken.some((t) => Math.abs(t.x - x) < half * 2 && Math.abs(t.y - y) < 40)) return;
+    if (spot.z > 1 || x < half || x > wide - half || y < 150 || y > high - low || taken.some((t) => Math.abs(t.x - x) < half * 2 && Math.abs(t.y - y) < 40)) return;
     taken.push({ x, y });
     let pin = pins.get(id);
     if (!pin) {
@@ -491,8 +527,9 @@ export function createWalk(options: WalkOptions) {
     for (const p of pins.values()) p.used = false;
     // The desks and doors carry their own signs. The way out through the window does not.
     if (!covered && walkable() && stop?.room === "control") sign("projects", "Fly to the projects", hall.window(), () => options.onDesk("projects"));
-    if (!covered && mode === "tree" && !trip) {
+    if (!covered && mode === "tree" && !beside && !trip) {
       const near = [...hung].sort((a, b) => a.home.distanceTo(eye) - b.home.distanceTo(eye)).slice(0, 7);
+      if (norns.group.visible) for (const who of NORNS) sign(`norn:${who}`, JOBS[who].name, norns.name(who, towards), () => options.onNorn(who), 118);
       for (const h of near) sign(`star:${h.world.id}`, h.world.name, h.home, () => options.onStar(h.world.id));
     }
     for (const p of pins.values()) p.el.hidden = !p.used;
@@ -504,9 +541,10 @@ export function createWalk(options: WalkOptions) {
     if (mode === "tree") {
       if (!grip) {
         orbit.spin *= Math.exp(-2.4 * dt);
-        orbit.turn += orbit.spin * dt + (calm ? 0 : dt * 0.03);
+        orbit.turn += orbit.spin * dt + (calm || beside ? 0 : dt * 0.03);
       }
-      mid.set(0, whole.middle, 0);
+      if (beside) norns.middle(beside, mid);
+      else mid.set(0, whole.middle, 0);
     } else if (mode === "space") {
       orbit.spin *= Math.exp(-2 * dt);
       orbit.turn += orbit.spin * dt * 0.3 + (calm ? 0 : dt * 0.006);
@@ -521,7 +559,7 @@ export function createWalk(options: WalkOptions) {
         look.copy(stop.look);
       }
     } else {
-      const reach = mode === "tree" ? whole.reach * Math.max(camera.aspect < 1 ? 1 : 0.78, whole.wide / (0.85 * camera.aspect * whole.reach)) : 12;
+      const reach = beside ? orbit.dist : mode === "tree" ? whole.reach * Math.max(camera.aspect < 1 ? 1 : 0.78, whole.wide / (0.85 * camera.aspect * whole.reach)) : 12;
       const round = Math.cos(orbit.pitch) * reach;
       eye.set(Math.sin(orbit.yaw) * round, Math.sin(orbit.pitch) * reach, Math.cos(orbit.yaw) * round).add(mid);
       look.copy(mid);
@@ -589,12 +627,13 @@ export function createWalk(options: WalkOptions) {
     if (last > 0) wormhole.dive(last ** 0.7);
     return last;
   }
-  function drawTree(time: number) {
+  function drawTree(dt: number, time: number) {
     const crowd = Math.max(0.55, Math.min(1, Math.sqrt(20 / hung.length)));
     // From the rooms only the control room looks out on it.
     const indoors = mode === "rooms" && hall.opened() > 0 && camera.position.z < hall.group.position.z - 1 && stop?.room !== "control" && !(trip && stop && CONTROL.includes(stop.id));
     outside.visible = !indoors && (mode !== "rooms" || hall.opened() > 0);
     sky.group.visible = !indoors;
+    norns.update(time, dt, camera.position, outside.visible && !inside, calm);
     if (!outside.visible) return;
     const far = !!inside;
     tree.group.visible = dust.group.visible = !far;
@@ -666,9 +705,10 @@ export function createWalk(options: WalkOptions) {
     } else {
       sky.uniforms.doom.value = 0;
       warp = ease(warp, drawPlaces(dt, time), 9, dt);
-      drawTree(time);
+      drawTree(dt, time);
     }
-    const low = mode === "space" ? 0.06 : 0;
+    // A star stands above the words, and so do the ends of the roots.
+    const low = mode === "space" ? 0.06 : keeper && mode === "tree" && camera.aspect < 1 ? (beside ? 0.04 : 0.055) : 0;
     camera.fov = (camera.aspect < 1 ? 62 : 46) + warp * 30;
     camera.setViewOffset(wide, high, 0, low * high, wide, high);
     camera.updateMatrixWorld();
@@ -780,15 +820,31 @@ export function createWalk(options: WalkOptions) {
       // While the visitor still looks at the door, nobody sees that the picture stops for a moment.
       setTimeout(() => {
         try {
-          if (!failed) prepare();
+          if (failed) return;
+          prepare();
+          norns
+            .load((made) => {
+              // Clouds of light add up on the screen itself here.
+              onScreen(made, 0.85);
+              return renderer.compileAsync(made, camera, scene);
+            })
+            .catch((error) => console.warn("The Norns stay away:", error));
         } catch (error) {
           fail(error);
         }
       }, 900);
     },
+    setVisitors: hall.setVisitors,
     visit,
     overview,
     planet,
+    meet,
+    /** Who of them works. A visitor who is with one flies along. */
+    setNorns(awake: Awake) {
+      const moved = beside && norns.awake(beside) !== awake[beside] ? beside : null;
+      norns.set(awake, calm);
+      if (moved) meet(moved);
+    },
     battle,
     setStick: (x: number, y: number) => void Object.assign(stick, { x, y }),
     setCalm: (value: boolean) => void (calm = value),
@@ -806,7 +862,7 @@ export function createWalk(options: WalkOptions) {
       canvas.removeEventListener("webglcontextlost", onLost);
       options.signs.replaceChildren();
       for (const h of hung) h.star.dispose();
-      for (const o of [tree, dust, hall, sky, wormhole, baker]) o.dispose();
+      for (const o of [tree, norns, dust, hall, sky, wormhole, baker]) o.dispose();
       ring?.arena.dispose();
       renderer.dispose();
     },

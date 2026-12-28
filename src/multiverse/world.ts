@@ -4,6 +4,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import type { Visitors } from "../lib/visitors";
 import { createArena } from "./arena";
 import { createArms } from "./arms";
 import type { ActId } from "./fight";
@@ -23,7 +24,9 @@ import { createStar, type Star } from "./star";
 import { ROOMS, type PageId } from "./pages";
 import { GROUND, createTree, crownOf } from "./tree";
 import { createRift } from "./rift";
-import { RIFTS, sizeOf, type Universe } from "./universes";
+import { createNorns, wayRound } from "./norns";
+import { NORNS, type Awake, type Who } from "./norns-who";
+import { RIFTS, isKeeper, sizeOf, type Universe } from "./universes";
 
 /** How long the two worlds take to meet if nobody does anything. */
 const SECONDS_TO_IMPACT = 50;
@@ -33,6 +36,8 @@ export interface WorldOptions {
   label: (id: string) => HTMLElement | null;
   riftLabel: (i: number) => HTMLElement | null;
   onPick: (id: string) => void;
+  /** One of the three under the tree was clicked. */
+  onNorn: (who: Who) => void;
   /** A desk in the control room was clicked, or the window. */
   onDesk: (id: string) => void;
   /** Someone on foot came into a room, or up to what it shows, or stepped back from it. */
@@ -158,8 +163,16 @@ export function createWorld(options: WorldOptions) {
   let papers: Papers | null = null;
   let built = "";
   map.add(tree.group, dust.group, veil.mesh, hall.group);
+  /** The project that has no star, the three who stand for it, and the one of them the visitor is with. */
+  let keeper: Universe | null = null;
+  const norns = createNorns(small);
+  map.add(norns.group);
+  let beside: Who | null = null;
 
-  function setUniverses(worlds: Universe[]) {
+  function setUniverses(everything: Universe[]) {
+    keeper = everything.find(isKeeper) ?? null;
+    norns.show(!!keeper);
+    const worlds = everything.filter((w) => !isKeeper(w));
     const known = new Map(entries.map((e) => [e.world.id, e]));
     const first = entries.length === 0;
     const crown = crownOf(worlds.length);
@@ -190,15 +203,20 @@ export function createWorld(options: WorldOptions) {
     const top = crown.top + (tall ? 12 : 9);
     whole.reach = Math.max(70, (top - GROUND + 8) * 1.42);
     whole.middle = (top + GROUND - 15) / 2;
+    const target = new THREE.Vector3(0, whole.middle - 1, 0);
+    if (keeper && !tall) {
+      // A little lower and further off, so that the ends of the roots are in sight too.
+      whole.middle -= 12;
+      whole.reach *= 1.24;
+    }
     whole.wide = crown.wide * 1.6 + 6;
     veil.spread(crown.wide, GROUND + 2, crown.top);
     if (!focused) orbit.reach = whole.reach;
     tree.build(entries);
-    const key = JSON.stringify([displays, counts, readings, tall, Math.round(whole.middle)]);
+    const key = JSON.stringify([displays, counts, readings, tall, Math.round(target.y)]);
     if (key !== built) {
       built = key;
       // The window looks straight at the middle of the tree, from far off.
-      const target = new THREE.Vector3(0, whole.middle - 1, 0);
       hall.setReadings(readings, papers, worlds.map((w) => w.colors[3]));
       hall.build(new THREE.Vector3(0, target.y - 2.7 - hall.size.up, (tall ? 235 : 175) + hall.size.long), displays, counts, target, tall);
       if (walk) walk = hall.get(walk.id);
@@ -261,7 +279,7 @@ export function createWorld(options: WorldOptions) {
     camera.updateProjectionMatrix();
     sky.starUniforms.scale.value = renderer.getPixelRatio() * (high > 900 ? 1.25 : 1);
     // A phone turned on its side: everything is laid out again.
-    if (was !== tall && entries.length) setUniverses(entries.map((e) => e.world));
+    if (was !== tall && entries.length) setUniverses([...entries.map((e) => e.world), ...(keeper ? [keeper] : [])]);
   };
   resize();
   window.addEventListener("resize", resize);
@@ -354,6 +372,7 @@ export function createWorld(options: WorldOptions) {
   function goTo(next: Entry | null, page: string | null = null) {
     if (!map.visible) return;
     focused?.planet?.sharpen(false);
+    beside = null;
     const from = inside;
     // Whatever is in sight goes down a wormhole, and the next place is at its other end.
     if (!calm && (from || wormhole.busy())) wormhole.leave(renderer, scene, camera);
@@ -449,6 +468,29 @@ export function createWorld(options: WorldOptions) {
     Object.assign(roam, { goal: [], page: stop.id, near: true, level: Math.round((stop.eye.y - 2.3 - hall.group.position.y) / 6.4) });
     keys.clear();
   }
+  /** Down to one of the Norns: round the tree, and to a place in front of her. */
+  function meet(who: Who) {
+    const indoors = !!walk;
+    goTo(null);
+    beside = who;
+    const awake = norns.awake(who);
+    norns.middle(who, spot);
+    const place = norns.name(who, towards);
+    const way = Math.atan2(place.x, place.z) + 0.25;
+    orbit.turn = way;
+    orbit.tilt = awake ? 0.1 : 0.2;
+    orbit.reach = awake ? 17 : 13;
+    leaving = false;
+    if (indoors) {
+      camera.position.set(0.35, 0.2, 1).setLength(whole.reach);
+      centre.set(0, whole.middle, 0);
+      flash = calm ? 0 : 0.9;
+    }
+    Object.assign(orbit, { yaw: way, pitch: orbit.tilt, dist: orbit.reach });
+    if (calm) return void (trip = null);
+    const end = new THREE.Vector3(Math.sin(way), 0, Math.cos(way)).multiplyScalar(orbit.reach).add(place).setY(place.y - 3);
+    trip = { from: camera.position.clone(), look: centre.clone(), k: 0, seconds: 3.6, path: wayRound(camera.position, end) };
+  }
   const roaming = () => !!walk && walk.id !== "home" && !trip && map.visible && phase === "map";
   /** On foot through the facility, by key, by stick, or towards the spot that was clicked. */
   function wander(dt: number) {
@@ -536,6 +578,9 @@ export function createWorld(options: WorldOptions) {
     }
     return best;
   };
+  /** The Norn under the pointer. Call it after `pick`. */
+  const pickNorn = () =>
+    norns.group.visible ? NORNS.find((who) => ray.ray.distanceToPoint(norns.middle(who, spot)) < 4.6 && who !== beside) ?? null : null;
   /** The desk or the doorway under the pointer. */
   const aimed = (e: PointerEvent) => {
     pointer.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
@@ -581,7 +626,7 @@ export function createWorld(options: WorldOptions) {
     if (!grip || grip.id !== e.pointerId) {
       if (map.visible && !walk && phase !== "fusion" && e.pointerType === "mouse") {
         pointed = onUi(e) ? null : pick(e);
-        canvas.style.cursor = pointed ? "pointer" : "grab";
+        canvas.style.cursor = pointed || (!onUi(e) && pickNorn()) ? "pointer" : "grab";
       } else if (roaming()) canvas.style.cursor = onUi(e) ? "" : aimed(e) ? "pointer" : "grab";
       return;
     }
@@ -612,7 +657,9 @@ export function createWorld(options: WorldOptions) {
       return;
     }
     const entry = pick(e);
-    if (entry && entry !== focused) options.onPick(entry.world.id);
+    const norn = entry ? null : pickNorn();
+    if (norn) options.onNorn(norn);
+    else if (entry && entry !== focused) options.onPick(entry.world.id);
   };
   canvas.style.touchAction = "none";
   window.addEventListener("pointerdown", onDown);
@@ -710,15 +757,17 @@ export function createWorld(options: WorldOptions) {
     gap.w = ease(gap.w, pointed ? 0.9 : 0, 5, dt);
     dust.setHeight(high * renderer.getPixelRatio());
     tree.setHeight(high * renderer.getPixelRatio());
+    norns.setHeight(high * renderer.getPixelRatio());
     dust.update(time, tree.uniforms.fade.value);
 
-    mid.copy(focused ? focused.at : mid.set(0, whole.middle, 0));
-    if (!grip && !focused && !calm) orbit.turn += dt * 0.022;
+    if (beside) norns.middle(beside, mid);
+    else mid.copy(focused ? focused.at : mid.set(0, whole.middle, 0));
+    if (!grip && !focused && !beside && !calm) orbit.turn += dt * 0.022;
     orbit.yaw = ease(orbit.yaw, orbit.turn, 5, dt);
     orbit.pitch = ease(orbit.pitch, orbit.tilt, 5, dt);
     // Nobody is near an earth before the wormhole has let them out.
     if (!wormhole.inside()) orbit.dist = ease(orbit.dist, orbit.reach, inside ? 2.2 : 4, dt);
-    const reach = orbit.dist * (tall ? (focused ? 1.45 : Math.max(1, whole.wide / (0.85 * camera.aspect * whole.reach))) : 1);
+    const reach = orbit.dist * (tall ? (focused || beside ? 1.45 : Math.max(1, whole.wide / (0.85 * camera.aspect * whole.reach))) : 1);
     const round = Math.cos(orbit.pitch) * reach;
     eye.set(Math.sin(orbit.yaw) * round, Math.sin(orbit.pitch) * reach, Math.cos(orbit.yaw) * round).add(mid);
     look.copy(mid);
@@ -808,8 +857,9 @@ export function createWorld(options: WorldOptions) {
     for (const stop of hall.all()) stop.marks.forEach((at, i) => sign(`@${stop.id}/${i}`, at, walk === stop && !trip && roam.near, true));
     const near = [...entries].sort((a, b) => a.at.distanceTo(eye) - b.at.distanceTo(eye));
     for (const e of near) {
-      sign(e.world.id, e.at, e.want !== null && !focused && !walk && !trip, false);
+      sign(e.world.id, e.at, e.want !== null && !focused && !beside && !walk && !trip, false);
     }
+    for (const who of NORNS) sign(`norn:${who}`, norns.name(who, towards), norns.group.visible && !focused && !beside && !walk && !trip, false);
   }
 
   function drawCollision(dt: number, time: number) {
@@ -1041,6 +1091,7 @@ export function createWorld(options: WorldOptions) {
     // Seen from indoors, the dust stays outside the walls.
     veil.mesh.material.depthTest = !!walk || leaving;
     hall.group.visible = !fusing && (!!walk || leaving);
+    norns.update(time, dt, camera.position, shown && outside, calm);
     // The music knows where the visitor is.
     if (fusing) sound.play("fusion", clamp(falling / FUSION_SECONDS, 0, 1));
     else if (phase === "battle") sound.play(arena.state.fallen ? "tree" : "battle", arena.state.charge);
@@ -1057,9 +1108,9 @@ export function createWorld(options: WorldOptions) {
     else drawCollision(dt, time);
 
     // Words stand on the left, so a world stands to the right of them; on a phone, above.
-    const beside = focused || (walk && (walk.id === "home" || (roam.near && !ROOMS.includes(walk.id as PageId))));
-    shift.x = ease(shift.x, beside && !tall ? 0.17 : 0, 2.5, dt);
-    shift.y = ease(shift.y, beside && tall && walk?.id !== "home" ? 0.2 : 0, 2.5, dt);
+    const words = focused || beside || (walk && (walk.id === "home" || (roam.near && !ROOMS.includes(walk.id as PageId))));
+    shift.x = ease(shift.x, words && !tall ? 0.17 : 0, 2.5, dt);
+    shift.y = ease(shift.y, words && tall && walk?.id !== "home" ? 0.2 : keeper && outside && !words && !walk && !fusing ? 0.05 : 0, 2.5, dt);
     camera.fov = (collision.group.visible ? lens : tall ? 62 : 46) + warp * 34;
     if (wormhole.update(time, dt, wide / high, shift.x * 2, shift.y * 2)) sound.arrive();
     camera.setViewOffset(wide, high, -shift.x * wide, shift.y * high, wide, high);
@@ -1156,6 +1207,8 @@ export function createWorld(options: WorldOptions) {
     }
     corner.dispose();
     warming = false;
+    // They come a little later: nobody has to wait for them at the door.
+    norns.load((made) => renderer.compileAsync(made, camera, scene)).catch((error) => console.warn("The Norns stay away:", error));
   }
 
   function toMap() {
@@ -1169,6 +1222,7 @@ export function createWorld(options: WorldOptions) {
     map.visible = true;
     phase = "map";
     focused = null;
+    beside = null;
     inside = null;
     walk = null;
     leaving = false;
@@ -1190,6 +1244,8 @@ export function createWorld(options: WorldOptions) {
     leaving = false;
     map.visible = false;
     for (const e of entries) pin(options.label(e.world.id), e.home, false);
+    for (const who of NORNS) pin(options.label(`norn:${who}`), camera.position, false);
+    beside = null;
     taken.length = 0;
     phase = next;
     canvas.style.cursor = "";
@@ -1233,6 +1289,7 @@ export function createWorld(options: WorldOptions) {
       displays = pages;
       counts = value;
     },
+    setVisitors: (value: Visitors | null) => hall.setVisitors(value),
     visit(id: string) {
       const entry = byId(id);
       if (!entry) return;
@@ -1240,10 +1297,22 @@ export function createWorld(options: WorldOptions) {
       goTo(entry);
     },
     overview: () => goTo(null),
+    /** To one of the Norns. */
+    meet(who: Who) {
+      if (!map.visible || phase === "fusion") toMap();
+      meet(who);
+    },
+    /** Who of them works. A visitor who is with one flies along. */
+    setNorns(awake: Awake) {
+      const moved = beside && norns.awake(beside) !== awake[beside] ? beside : null;
+      norns.set(awake, calm);
+      if (moved) meet(moved);
+    },
     /** Shows the tree at another moment: how grown each world was, or null where it did not exist. Without a function, today. */
     replay(at: ((w: Universe) => number | null) | null) {
       replaying = !!at;
       for (const e of entries) e.want = at ? at(e.world) : e.world.growth;
+      norns.show(!!keeper && (!at || at(keeper) !== null));
     },
     /** In front of the door. */
     toDoor() {
@@ -1395,6 +1464,7 @@ export function createWorld(options: WorldOptions) {
         e.star.dispose();
       }
       tree.dispose();
+      norns.dispose();
       dust.dispose();
       veil.dispose();
       hall.dispose();

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Visitors } from "../lib/visitors";
 import { METAL, PLASTER, TRAVERTINE, WALNUT, WORN, createBronze } from "./bronze";
 import { BRONZE, CREAM, GOLD, NUT, ORANGE, PANEL, STONE, TEAL, createDisplays } from "./displays";
 import { disposeAll } from "./dispose";
@@ -11,6 +12,7 @@ import { createPeople, type Person } from "./people";
 import { ATRIUM, EYE, FLOOR, LIFT, LONG, PAGE_OF, RECEPTION, SIDES, TOP, around, createWays, fromRoom, type RoomId } from "./plan";
 import { deskLoad, type Papers } from "./props";
 import { createStations, type Station } from "./stations";
+import { createTally } from "./tally";
 import { DOOR, createVault } from "./vault";
 
 const { clamp } = THREE.MathUtils;
@@ -71,6 +73,8 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite =
   let monitors: ReturnType<typeof createMonitors> | null = null;
   let readings: Reading[] = [];
   let papers: Papers | null = null;
+  let visitors: Visitors | null = null;
+  let tally: ReturnType<typeof createTally> | null = null;
   let rooms: Built[] = [];
   const ways = createWays();
   ways.addRoom(ROOM.half - GALLERY.deep - 1.1, -LONG - ROOM.deep + 1.6, -LONG - 0.7);
@@ -211,6 +215,12 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite =
       top.add(wing);
     }
     gallery(frame, glowing, long);
+    // On the green wall above the raised walk, for whoever looks to the right
+    tally = createTally(bronze);
+    tally.group.position.set(ROOM.half - 0.72, 8.1, -long - 11.1);
+    tally.group.rotation.set(0, -Math.PI / 2, 0);
+    tally.set(visitors);
+    top.add(tally.group);
     // In the middle a round table with the chart of the tree, and on either side of it a desk to get in touch
     stations = createStations(bronze, { time, plate, panel, colors, small });
     const [table, linkedin, contact] = stations;
@@ -490,6 +500,11 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite =
       colors = dots;
       papers = written;
     },
+    /** How many people have been here, and how often. The board stays away until that is known. */
+    setVisitors(value: Visitors | null) {
+      visitors = value;
+      tally?.set(value);
+    },
     /** How far it is from the door to the window, and how far up the control room is. */
     size: { long: LONG + ROOM.deep, up: UP },
     get: (id: string) => stops.find((s) => s.id === id) ?? null,
@@ -549,6 +564,7 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite =
       if (calm) now = 0;
       displays.update(now);
       // The monitors wake one after another as someone walks in.
+      tally?.update(now, calm, here === "control");
       monitors?.update(dt, calm, !!stop && CONTROL.includes(stop.id));
       people.group.visible = open > 0;
       if (people.group.visible) people.update(now, dt, calm, camera);
