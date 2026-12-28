@@ -46,9 +46,12 @@ is typed, so TypeScript will flag a typo'd key at build time.
 ## The visitor counter
 
 A board in the control room says how many people have entered the multiverse, and how often. `api/visitors.ts`
-runs on Vercel and keeps the count in a free Upstash Redis database: in the Vercel project, open
-**Storage**, create an **Upstash for Redis** database, connect it to the project and redeploy.
-Until then the site leaves the counter out.
+runs on Vercel and keeps the count with [Abacus](https://v2.jasoncameron.dev/abacus), a free public counter
+that needs no account and no key. When Abacus does not answer, the site leaves the board out.
+
+Abacus is run by one volunteer, and anybody who finds the counter's name in this code can add to it. For
+a count of your own, open **Storage** in the Vercel project, create an **Upstash for Redis** database,
+connect it to the project and redeploy. The function then uses that instead, starting from zero.
 
 - Only the two totals are kept, and nothing about any visitor. Each browser remembers by itself
   that it has been counted, and counts as one person.
