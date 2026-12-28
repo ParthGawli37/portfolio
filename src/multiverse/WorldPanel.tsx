@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { STAGES, day, daysOf, stageOf, type Universe } from "./universes";
 
 interface Props {
@@ -11,10 +11,12 @@ interface Props {
   after: Universe;
   onVisit: (id: string) => void;
   onBack: () => void;
+  /** Said in place of how far its earth has come, by the one project that has none. */
+  instead?: ReactNode;
 }
 
 /** What there is to know about the world in view. */
-export default function WorldPanel({ world, place, isNew, before, after, onVisit, onBack }: Props) {
+export default function WorldPanel({ world, place, isNew, before, after, onVisit, onBack, instead }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), [world.id]);
   const { project } = world;
@@ -42,20 +44,22 @@ export default function WorldPanel({ world, place, isNew, before, after, onVisit
           <p>{project.technologies.join(", ")}</p>
         </>
       )}
-      <div className="mv-stage">
-        <p>
-          <strong>{STAGES[stage].name}</strong>, stage {stage + 1} of {STAGES.length}
-        </p>
-        <span aria-hidden="true">
-          {STAGES.map((s, i) => (
-            <i key={s.name} data-on={i <= stage || undefined} />
-          ))}
-        </span>
-        <p>
-          {days < 1 ? "All of its work so far was pushed within a day." : `${days} ${days === 1 ? "day" : "days"} from the first push to the latest.`}
-          {next && ` At ${next.days} days: ${next.name.toLowerCase()}.`}
-        </p>
-      </div>
+      {instead ?? (
+        <div className="mv-stage">
+          <p>
+            <strong>{STAGES[stage].name}</strong>, stage {stage + 1} of {STAGES.length}
+          </p>
+          <span aria-hidden="true">
+            {STAGES.map((s, i) => (
+              <i key={s.name} data-on={i <= stage || undefined} />
+            ))}
+          </span>
+          <p>
+            {days < 1 ? "All of its work so far was pushed within a day." : `${days} ${days === 1 ? "day" : "days"} from the first push to the latest.`}
+            {next && ` At ${next.days} days: ${next.name.toLowerCase()}.`}
+          </p>
+        </div>
+      )}
       <dl className="mv-facts">
         {project?.stats.map((s) => (
           <div key={s.label}>

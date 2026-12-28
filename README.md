@@ -57,6 +57,14 @@ Until then the site leaves the counter out.
   then never counted. Visits from before that stay in the totals. `?owner=off` undoes that.
 - `VITE_VISITORS=128,342 npm run dev` shows the board with made-up numbers.
 
+## The three Norns
+
+`repo-caretaker` has no star on the tree. It is the three figures under it: Urd, Verdandi and Skuld, one for
+each of its workflows. A Norn stands at the end of her root while her workflow runs and sleeps under the tree
+when it does not. `src/lib/norns.ts` asks GitHub for the public list of runs every four minutes, and if there is
+no answer all three sleep and nothing is said about their work. `VITE_NORNS=example` shows them working by turns
+with made-up states. `isKeeper` in `src/multiverse/universes.ts` says which repository they stand for.
+
 ## The look
 
 The four fills are the browser inspector's box-model colours: margin, border,

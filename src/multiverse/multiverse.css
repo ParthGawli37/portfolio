@@ -248,6 +248,10 @@
   line-height: 1.15;
   text-shadow: 0 0 10px #0b0704, 0 0 3px #0b0704;
 }
+.mv-labels .mv-over span {
+  top: auto;
+  bottom: 0;
+}
 .mv-labels button:hover span,
 .mv-labels button:focus-visible span {
   background: #f6ead8;
@@ -335,6 +339,62 @@
 }
 .mv-stage i[data-on] {
   background: var(--glow);
+}
+
+/* The three Norns: one project, three agents, each in her own light. */
+.mv-norns {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 30rem;
+}
+.mv .mv-norns ul {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+.mv-norns li > * {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.1rem 0.8rem;
+  width: 100%;
+  padding: 0.5rem 0.8rem 0.6rem;
+  text-align: left;
+  line-height: 1.35;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hers) 20%, transparent), transparent 85%);
+}
+.mv-norns button:hover,
+.mv-norns button[aria-pressed="true"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hers) 46%, transparent), transparent);
+}
+.mv-norns strong {
+  color: var(--hers);
+  font-size: 1.15rem;
+}
+.mv-norns em {
+  font-size: 0.875rem;
+  font-style: normal;
+}
+.mv-norns em[data-awake] {
+  color: var(--hers);
+  font-weight: 700;
+}
+.mv-norns li span {
+  grid-column: 1 / -1;
+}
+.mv-orb.mv-three {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  background: none;
+  box-shadow: none;
+}
+.mv-three i {
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 
 .mv-rail {

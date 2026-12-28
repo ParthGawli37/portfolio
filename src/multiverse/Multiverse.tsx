@@ -2,20 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { githubUsernameFromUrl, useGithubRepos } from "../hooks/useGithubRepos";
 import { usePortfolioData } from "../hooks/usePortfolioData";
 import { fontReady, hasWebgl, useCalm } from "../lib/motion";
+import { useNorns } from "../lib/norns";
 import { useVisitors, visitorsLine } from "../lib/visitors";
 import Battle from "./Battle";
 import Growth from "./Growth";
 import Guide, { type Narrate } from "./guide/Guide";
+import Norns from "./Norns";
 import Orb from "./Orb";
 import Page from "./Page";
 import Resume from "./Resume";
 import Simple from "./Simple";
 import Stick from "./Stick";
 import WorldPanel from "./WorldPanel";
+import { JOBS, NORNS, type Who } from "./norns-who";
 import { papersOf } from "./props";
 import { ASIDE, DISPLAYS, FLOOR_OF, ROOMS, marksOf, pagesOf, readingsOf, type PageId } from "./pages";
 import { useScrollSteps } from "./useScrollSteps";
-import { RIFTS, STAGES, allUniverses, day, daysOf, doomedPair, growthAt, stageOf } from "./universes";
+import { RIFTS, STAGES, allUniverses, day, daysOf, doomedPair, growthAt, isKeeper, stageOf } from "./universes";
 import type { World } from "./world";
 import "./multiverse.css";
 import "./simple.css";
@@ -60,6 +63,9 @@ export default function Multiverse() {
   const { repos, takenOn } = useGithubRepos(username);
   const worlds = useMemo(() => allUniverses(repos.filter((r) => !r.fork && r.name !== username), data), [repos, username, data]);
   const count = worlds.length;
+  /** Every project but one hangs on the tree as a star. That one is the three Norns under it. */
+  const stars = useMemo(() => worlds.filter((w) => !isKeeper(w)), [worlds]);
+  const keeper = worlds.find(isKeeper);
   const pages = useMemo(() => pagesOf(data), [data]);
   const marks = useMemo(() => marksOf(data), [data]);
   /** What scrolling passes, in order: the pages, with every project from the oldest to the newest after the whole tree. LinkedIn and the cafe are off the path: a visitor goes there by choosing it. */
@@ -71,7 +77,7 @@ export default function Multiverse() {
     [pages, worlds],
   );
   const newest = worlds.reduce<(typeof worlds)[number] | null>((a, b) => (!a || (b.changed ?? "") > (a.changed ?? "") ? b : a), null);
-  const doom = useMemo(() => doomedPair(worlds), [worlds]);
+  const doom = useMemo(() => doomedPair(stars), [stars]);
   const [seen] = useState(() => remembered<string[]>(SEEN));
   const [knew] = useState(() => remembered<Record<string, string>>(CHANGED));
   const grew = useMemo(() => new Set(worlds.filter((w) => knew?.[w.id] && w.changed && w.changed > knew[w.id]).map((w) => w.id)), [knew, worlds]);
@@ -85,6 +91,8 @@ export default function Multiverse() {
   /** Nothing of the multiverse is built until someone asks for it. */
   const [entered, setEntered] = useState(false);
   const visitors = useVisitors(entered);
+  const news = useNorns(entered ? keeper?.url : undefined);
+  const [met, setMet] = useState<Who | null>(null);
   const [scene, setScene] = useState<Scene>("front");
   const [at, setAt] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
@@ -117,8 +125,8 @@ export default function Multiverse() {
   const [today] = useState(() => Date.now());
   const [walked, setWalked] = useState(0.5);
   const [part, setPart] = useState(0);
-  const latest = useRef({ calm, sound, worlds, doom, marks, pages, scene, data });
-  latest.current = { calm, sound, worlds, doom, marks, pages, scene, data };
+  const latest = useRef({ calm, sound, worlds, doom, marks, pages, scene, data, keeper, news });
+  latest.current = { calm, sound, worlds, doom, marks, pages, scene, data, keeper, news };
 
   // One check for each rift, each answered by something from the resume.
   const checks = useMemo(() => {
@@ -149,6 +157,7 @@ export default function Multiverse() {
           label: (id) => labels.current.get(id) ?? null,
           riftLabel: (i) => riftLabels.current[i] ?? null,
           onPick: (id) => visit(id),
+          onNorn: (who) => meet(who),
           onDesk: (id) => visitPage(id),
           onRoom: (id, near) => {
             setWalked(0.1);
@@ -208,6 +217,7 @@ export default function Multiverse() {
   useEffect(() => void ((scene === "smash" || scene === "fusion" || scene === "held") && narrator.current?.(scene)), [scene]);
   useEffect(() => world.current?.setCalm(calm), [calm]);
   useEffect(() => world.current?.setVisitors(visitors), [visitors, ready]);
+  useEffect(() => world.current?.setNorns(news?.awake ?? { urd: false, verdandi: false, skuld: false }), [news, ready]);
   useEffect(() => world.current?.setSound(sound), [sound]);
   // Some browsers let a page be heard only from within a tap, and the first one came before the sound was built.
   useEffect(() => {
@@ -251,12 +261,25 @@ export default function Multiverse() {
     setAt(null);
     world.current?.enterMap();
   }, []);
+  /** One of the three under the tree. */
+  const meet = useCallback((who: Who) => {
+    const { keeper } = latest.current;
+    if (!keeper) return;
+    setScene("map");
+    setAt(keeper.id);
+    setListing(false);
+    setMet(who);
+    world.current?.meet(who);
+  }, []);
   const visit = useCallback((id: string) => {
+    const { keeper, news } = latest.current;
+    // To the one who works just now, or else to the first.
+    if (id === keeper?.id) return meet(NORNS.find((who) => news?.awake[who]) ?? NORNS[0]);
     setScene("map");
     setAt(id);
     setListing(false);
     world.current?.visit(id);
-  }, []);
+  }, [meet]);
   const visitPage = useCallback((id: string) => {
     // Let the door open before the words come up.
     setWalked(latest.current.scene === "roof" ? 2.8 : 1.2);
@@ -488,7 +511,13 @@ export default function Multiverse() {
 
       {(scene === "map" || fight) && !flat && (
         <div className="mv-labels" inert={scene === "battle"}>
-          {worlds.map((w) => (
+          {keeper &&
+            NORNS.map((who) => (
+              <button key={who} className="mv-over" ref={(el) => void (el ? labels.current.set(`norn:${who}`, el) : labels.current.delete(`norn:${who}`))} onClick={() => meet(who)}>
+                <span>{JOBS[who].name}</span>
+              </button>
+            ))}
+          {stars.map((w) => (
             <button
               key={w.id}
               ref={(el) => {
@@ -519,13 +548,13 @@ export default function Multiverse() {
         </div>
       )}
 
-      {scene === "map" && !at && when !== null && <Growth worlds={worlds} time={when} today={today} calm={calm} onTime={setWhen} onClose={() => setWhen(null)} />}
+      {scene === "map" && !at && when !== null && <Growth worlds={stars} time={when} today={today} calm={calm} onTime={setWhen} onClose={() => setWhen(null)} />}
       {scene === "map" && !at && when === null && (
         <div className="mv-bar" data-ui>
           <p>
             {fresh.size > 0 && <strong>{fresh.size === 1 ? "1 new universe since your last visit. " : `${fresh.size} new universes since your last visit. `}</strong>}
             {grew.size > 0 && <strong>{grew.size === 1 ? "1 grew since your last visit. " : `${grew.size} grew since your last visit. `}</strong>}
-            {count} universes, {takenOn ? `as GitHub had them on ${day(takenOn)}.` : "live from GitHub."}
+            {stars.length} universes{keeper && " and the three Norns who look after them"}, {takenOn ? `as GitHub had them on ${day(takenOn)}.` : "live from GitHub."}
             {!flat && " Scroll to travel from one to the next, or click any of them."}
           </p>
           {!flat && (
@@ -640,7 +669,8 @@ export default function Multiverse() {
           )}
           <WorldPanel
             world={here}
-            place={`Universe ${index + 1} of ${count}`}
+            place={here === keeper ? "The three Norns, at the roots of the tree" : `Universe ${index + 1} of ${stars.length}`}
+            instead={here === keeper ? <Norns news={news} met={met} onMeet={flat ? undefined : meet} /> : undefined}
             isNew={fresh.has(here.id)}
             before={worlds[(index - 1 + count) % count]}
             after={worlds[(index + 1) % count]}
@@ -700,12 +730,12 @@ export default function Multiverse() {
         </>
       )}
 
-      {fight && <Battle key={round} count={count} name={personal.name.split(" ")[0]} turns={still} world={world} clock={fightClock} narrator={narrator} onWon={won} onAgain={battle} onReturn={replant} />}
+      {fight && <Battle key={round} count={stars.length} name={personal.name.split(" ")[0]} turns={still} world={world} clock={fightClock} narrator={narrator} onWon={won} onAgain={battle} onReturn={replant} />}
 
       {scene === "fusion" && (
         <div className="mv-opening" data-ui>
           <p key={part} className="mv-line" aria-live="polite">
-            {FUSION_LINES[part](count)}
+            {FUSION_LINES[part](stars.length)}
           </p>
           <button className={still ? "mv-button mv-solid" : "mv-button"} onClick={battle}>
             {still ? "Go to the battle" : "Skip to the battle"}

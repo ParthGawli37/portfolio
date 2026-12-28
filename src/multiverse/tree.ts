@@ -169,7 +169,7 @@ const TAU = Math.PI * 2;
 const LIMBS = 9; // one for each world of the old stories
 const ROOTS = 3;
 /** The end of each great root, and its line back to the trunk. */
-const footOf = (k: number) => 1.28 + (k * TAU) / ROOTS;
+export const footOf = (k: number) => 1.28 + (k * TAU) / ROOTS;
 
 /** A place given by its angle round the trunk, its distance from the middle and its height. */
 type Place = [turn: number, out: number, high: number];
