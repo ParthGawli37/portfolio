@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
 
-/** When this browser was last counted. It stays in the browser. */
-const LAST = "portfolio:visited";
+/** Set once this browser has been counted. It stays in the browser. */
+const COUNTED = "portfolio:visited";
 const OWNER = "portfolio:owner";
-/** Coming back within half an hour is still the same visit, so a reload adds nothing. */
-const PAUSE = 30 * 60_000;
-
-/** How many people have entered the multiverse, how often in all, and whether this browser is the owner's, which never counts. */
+/** How many people have opened the site, and whether this browser is the owner's, which never counts. */
 export interface Visitors {
   people: number;
-  visits: number;
   owner: boolean;
 }
 
-async function ask(first?: boolean) {
-  const answer = await fetch("/api/visitors", first === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ first }) });
+async function ask(first = false) {
+  const answer = await fetch("/api/visitors", first ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ first }) } : {});
   if (!answer.ok) throw new Error(`The counter answered ${answer.status}`);
-  return (await answer.json()) as { people: number; visits: number };
+  return (await answer.json()) as { people: number };
 }
 
 /** Opening the site once with ?owner makes this browser the owner's, for good: it is not counted. ?owner=off undoes that. */
@@ -39,33 +35,46 @@ function isOwner() {
   return localStorage.getItem(OWNER) !== null;
 }
 
+/** Programs that open pages by themselves are nobody. */
+const robot = navigator.webdriver || /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
+const counted = () => localStorage.getItem(COUNTED) !== null;
+
 async function visit(): Promise<Visitors> {
-  // To see the board where there is no server: VITE_VISITORS=128,342 npm run dev
-  const [people, visits] = String(import.meta.env.VITE_VISITORS ?? "").split(",").map(Number);
-  if (visits) return { people, visits, owner };
+  // To see the board where there is no server: VITE_VISITORS=128 npm run dev
+  const people = Number(import.meta.env.VITE_VISITORS);
+  if (people) return { people, owner };
   try {
-    const last = localStorage.getItem(LAST);
-    if (!owner && Date.now() - Number(last) > PAUSE) {
+    if (!owner && !robot && !counted()) {
       // Written first: a browser that remembers nothing would be a new person each time, so it is not counted.
-      localStorage.setItem(LAST, String(Date.now()));
+      localStorage.setItem(COUNTED, String(Date.now()));
       try {
-        return { ...(await ask(!last)), owner };
+        return { ...(await ask(true)), owner };
       } catch (error) {
         // It was not counted after all.
-        if (last) localStorage.setItem(LAST, last);
-        else localStorage.removeItem(LAST);
+        localStorage.removeItem(COUNTED);
         throw error;
       }
     }
   } catch {
-    /* the numbers are shown all the same, if they can be had */
+    /* the number is shown all the same, if it can be had */
   }
   return { ...(await ask()), owner };
 }
 
 let asked: Promise<Visitors> | null = null;
 
-/** Counts this visit once they enter. Null until the number is known, and for good if it cannot be had. */
+/** Counts whoever opens the site in this browser for the first time, on the simple page as well. */
+export function arrive() {
+  try {
+    if (owner || robot || counted()) return;
+  } catch {
+    return;
+  }
+  asked = visit();
+  asked.catch(() => {});
+}
+
+/** The number, asked for once they enter. Null until the number is known, and for good if it cannot be had. */
 export function useVisitors(entered: boolean) {
   const [visitors, setVisitors] = useState<Visitors | null>(null);
   useEffect(() => {
@@ -81,5 +90,5 @@ export function useVisitors(entered: boolean) {
   return visitors;
 }
 
-export const visitorsLine = ({ people, visits, owner }: Visitors) =>
-  `${people.toLocaleString("en-IN")} ${people === 1 ? "person has" : "people have"} visited this world, ${visits === 1 ? "once" : `${visits.toLocaleString("en-IN")} times`} in all.${owner ? " Your own visits are not counted." : ""}`;
+export const visitorsLine = ({ people, owner }: Visitors) =>
+  `${people.toLocaleString("en-IN")} ${people === 1 ? "person has" : "people have"} visited this site.${owner ? " You are not counted." : ""}`;

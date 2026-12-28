@@ -4,11 +4,11 @@ import { PLASTER, WALNUT, WORN, type createBronze } from "./bronze";
 
 const [WIDE, HIGH] = [8.4, 3.1];
 const [W, H] = [1680, 620];
-const DIGITS = 5;
+const DIGITS = 6;
 /** How long the flaps turn until the number stands. */
 const ROLL = 2.2;
 
-/** The board of flaps on the wall of the control room that says how many people have been here, and how often. It faces +z. */
+/** The board of flaps on the wall of the control room that says how many people have been here. It faces +z. */
 export function createTally(bronze: ReturnType<typeof createBronze>) {
   const group = new THREE.Group();
   group.visible = false;
@@ -35,43 +35,40 @@ export function createTally(bronze: ReturnType<typeof createBronze>) {
   let since = -1;
   let shown = "";
 
-  /** The two numbers as they stand on the flaps, people and visits. */
-  const digits = () => [visitors!.people, visitors!.visits].map((n) => String(n).padStart(DIGITS, "0"));
+  /** The number as it stands on the flaps. */
+  const digits = () => String(visitors!.people).padStart(DIGITS, "0");
 
-  function paint(both: string[]) {
-    if (both.join() === shown) return;
-    shown = both.join();
+  function paint(text: string) {
+    if (text === shown) return;
+    shown = text;
     pen.fillStyle = "#0d0805";
     pen.fillRect(0, 0, W, H);
     pen.textAlign = "center";
     pen.textBaseline = "middle";
-    both.forEach((text, side) => {
-      const middle = W * (side ? 0.745 : 0.255);
-      pen.fillStyle = "#f0b469";
-      pen.font = "600 88px Saira, sans-serif";
-      pen.fillText(side ? "Visits" : "People", middle, 92);
-      const step = 760 / text.length;
-      const wide = step - 14;
-      const first = text.search(/[1-9]/);
-      [...text].forEach((digit, i) => {
-        const x = middle + (i - (text.length - 1) / 2) * step;
-        for (const [y, tint] of [[166, "#2b1d13"], [303, "#1f140c"]] as const) {
-          pen.fillStyle = tint;
-          pen.beginPath();
-          pen.roundRect(x - wide / 2, y, wide, 133, 12);
-          pen.fill();
-        }
-        pen.fillStyle = first < 0 || i < first ? "#6b4d31" : "#ffe9c4";
-        pen.font = `800 ${Math.min(225, wide * 1.62)}px Saira, sans-serif`;
-        pen.fillText(digit, x, 314);
-        // The gap between the upper and the lower flap
-        pen.fillStyle = "#0d0805";
-        pen.fillRect(x - wide / 2, 298, wide, 6);
-      });
+    pen.fillStyle = "#f0b469";
+    pen.font = "600 88px Saira, sans-serif";
+    pen.fillText("Visitors", W / 2, 88);
+    const step = 1200 / text.length;
+    const wide = step - 18;
+    const first = text.search(/[1-9]/);
+    [...text].forEach((digit, i) => {
+      const x = W / 2 + (i - (text.length - 1) / 2) * step;
+      for (const [y, tint] of [[156, "#2b1d13"], [309, "#1f140c"]] as const) {
+        pen.fillStyle = tint;
+        pen.beginPath();
+        pen.roundRect(x - wide / 2, y, wide, 149, 14);
+        pen.fill();
+      }
+      pen.fillStyle = first < 0 || i < first ? "#6b4d31" : "#ffe9c4";
+      pen.font = `800 ${Math.min(270, wide * 1.5)}px Saira, sans-serif`;
+      pen.fillText(digit, x, 320);
+      // The gap between the upper and the lower flap
+      pen.fillStyle = "#0d0805";
+      pen.fillRect(x - wide / 2, 304, wide, 6);
     });
     pen.fillStyle = "#c79a66";
     pen.font = "500 62px Saira, sans-serif";
-    pen.fillText(visitors?.owner ? "Your own visits are not counted" : "Thank you for coming by", W / 2, 530);
+    pen.fillText(visitors?.owner ? "You are not counted" : "Thank you for coming by", W / 2, 540);
     map.needsUpdate = true;
   }
 
@@ -82,7 +79,7 @@ export function createTally(bronze: ReturnType<typeof createBronze>) {
       group.visible = !!value;
       since = -1;
       shown = "";
-      if (value) paint(digits().map((d) => "0".repeat(d.length)));
+      if (value) paint("0".repeat(digits().length));
     },
     /** The flaps turn once somebody is in the room to see it. */
     update(now: number, calm: boolean, watched: boolean) {
@@ -92,7 +89,8 @@ export function createTally(bronze: ReturnType<typeof createBronze>) {
       if (done === 1) return paint(digits());
       // Each flap stops a little after the one on its right, and turns twelve times a second at most.
       const tick = Math.floor((now - since) * 12);
-      paint(digits().map((end) => [...end].map((d, i) => (done > 1 - (i + 1) / (end.length + 1) ? d : String((Number(d) + tick * 3 + i * 7) % 10))).join("")));
+      const end = digits();
+      paint([...end].map((d, i) => (done > 1 - (i + 1) / (end.length + 1) ? d : String((Number(d) + tick * 3 + i * 7) % 10))).join(""));
     },
   };
 }

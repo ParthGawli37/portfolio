@@ -500,7 +500,7 @@ export function createHall(renderer: THREE.WebGLRenderer, small: boolean, lite =
       colors = dots;
       papers = written;
     },
-    /** How many people have been here, and how often. The board stays away until that is known. */
+    /** How many people have been here. The board stays away until that is known. */
     setVisitors(value: Visitors | null) {
       visitors = value;
       tally?.set(value);
