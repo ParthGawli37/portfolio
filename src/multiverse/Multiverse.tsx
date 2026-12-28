@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { githubUsernameFromUrl, useGithubRepos } from "../hooks/useGithubRepos";
 import { usePortfolioData } from "../hooks/usePortfolioData";
 import { fontReady, hasWebgl, useCalm } from "../lib/motion";
+import { useVisitors, visitorsLine } from "../lib/visitors";
 import Battle from "./Battle";
 import Growth from "./Growth";
 import Guide, { type Narrate } from "./guide/Guide";
@@ -83,6 +84,7 @@ export default function Multiverse() {
   const [ready, setReady] = useState(false);
   /** Nothing of the multiverse is built until someone asks for it. */
   const [entered, setEntered] = useState(false);
+  const visitors = useVisitors(entered);
   const [scene, setScene] = useState<Scene>("front");
   const [at, setAt] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
@@ -205,6 +207,7 @@ export default function Multiverse() {
   useEffect(() => world.current?.pause(scene === "front"), [scene, ready]);
   useEffect(() => void ((scene === "smash" || scene === "fusion" || scene === "held") && narrator.current?.(scene)), [scene]);
   useEffect(() => world.current?.setCalm(calm), [calm]);
+  useEffect(() => world.current?.setVisitors(visitors), [visitors, ready]);
   useEffect(() => world.current?.setSound(sound), [sound]);
   // Some browsers let a page be heard only from within a tap, and the first one came before the sound was built.
   useEffect(() => {
@@ -608,7 +611,7 @@ export default function Multiverse() {
           <div>
             <h2 id="mv-control">Control room</h2>
             <p>
-              Out there is everything I have built: {count} projects on one tree. {newest?.changed && `The latest work on it was ${newest.name}, on ${day(newest.changed)}.`}
+              Out there is everything I have built: {count} projects on one tree. {newest?.changed && `The latest work on it was ${newest.name}, on ${day(newest.changed)}.`} {visitors && visitorsLine(visitors)}
               {!flat && <> Drag to look around, and tap the floor to walk<span className="mv-keys">, or use W, A, S and D</span>.</>}
             </p>
           </div>

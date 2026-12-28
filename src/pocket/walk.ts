@@ -786,6 +786,7 @@ export function createWalk(options: WalkOptions) {
         }
       }, 900);
     },
+    setVisitors: hall.setVisitors,
     visit,
     overview,
     planet,

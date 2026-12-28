@@ -43,6 +43,20 @@ Open `src/data/portfolio-data.json` in VS Code and edit any section:
 The shape of the JSON is documented in `src/types/portfolio.ts` — every field
 is typed, so TypeScript will flag a typo'd key at build time.
 
+## The visitor counter
+
+A board in the control room says how many people have entered the multiverse, and how often. `api/visitors.ts`
+runs on Vercel and keeps the count in a free Upstash Redis database: in the Vercel project, open
+**Storage**, create an **Upstash for Redis** database, connect it to the project and redeploy.
+Until then the site leaves the counter out.
+
+- Only the two totals are kept, and nothing about any visitor. Each browser remembers by itself
+  that it has been counted, and counts as one person.
+- Coming back after half an hour or more is a new visit. A reload is not.
+- Open the site once with `?owner` at the end of the address, in each browser of your own. It is
+  then never counted. Visits from before that stay in the totals. `?owner=off` undoes that.
+- `VITE_VISITORS=128,342 npm run dev` shows the board with made-up numbers.
+
 ## The look
 
 The four fills are the browser inspector's box-model colours: margin, border,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { githubUsernameFromUrl, useGithubRepos } from "../hooks/useGithubRepos";
 import { usePortfolioData } from "../hooks/usePortfolioData";
 import { fontReady, hasWebgl, useCalm } from "../lib/motion";
+import { useVisitors, visitorsLine } from "../lib/visitors";
 import Battle from "../multiverse/Battle";
 import Guide, { type Narrate } from "../multiverse/guide/Guide";
 import Orb from "../multiverse/Orb";
@@ -215,6 +216,7 @@ export default function Pocket() {
   const latest = useRef({ goTo, scene, at, worlds });
   useEffect(() => void (latest.current = { goTo, scene, at, worlds }));
   const waking = live !== "off";
+  const visitors = useVisitors(waking);
   const shown = useMemo(
     () => ({
       worlds,
@@ -281,6 +283,7 @@ export default function Pocket() {
     engine.current?.setData(shown);
   }, [live, shown]);
   useEffect(() => engine.current?.setCalm(calm), [calm, live]);
+  useEffect(() => engine.current?.setVisitors(visitors), [visitors, live]);
   const rests = scene === "front" || film || menu || reading || (fight && !sideways);
   useEffect(() => engine.current?.pause(rests), [rests, live]);
   const covered = listing || (!!words && arrived && !looking);
@@ -443,7 +446,7 @@ export default function Pocket() {
           {room && (
             <>
               <p>
-                {room.id === "control" ? `Out there is everything I have built: ${worlds.length} projects on one tree.${newest?.changed ? ` The latest work on it was ${newest.name}, on ${day(newest.changed)}.` : ""}` : `Floor ${FLOOR_OF[room.id]} of 3. ${ROOM_LINES[room.id]}`}
+                {room.id === "control" ? `Out there is everything I have built: ${worlds.length} projects on one tree.${newest?.changed ? ` The latest work on it was ${newest.name}, on ${day(newest.changed)}.` : ""}${visitors ? ` ${visitorsLine(visitors)}` : ""}` : `Floor ${FLOOR_OF[room.id]} of 3. ${ROOM_LINES[room.id]}`}
               </p>
               <p className="mv-row">
                 {room.id === "atrium" && (

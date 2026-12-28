@@ -4,6 +4,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import type { Visitors } from "../lib/visitors";
 import { createArena } from "./arena";
 import { createArms } from "./arms";
 import type { ActId } from "./fight";
@@ -1233,6 +1234,7 @@ export function createWorld(options: WorldOptions) {
       displays = pages;
       counts = value;
     },
+    setVisitors: (value: Visitors | null) => hall.setVisitors(value),
     visit(id: string) {
       const entry = byId(id);
       if (!entry) return;
